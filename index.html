@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>棋盘与盟约模拟器</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 顶部工具栏 -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-icon">❖</span>
+        <span class="brand-title">棋盘与盟约模拟器</span>
+      </div>
+
+      <div class="mode-switch" role="tablist" aria-label="工作模式">
+        <button id="btnModeEdit" class="mode-btn" data-mode="edit">棋盘编辑</button>
+        <button id="btnModeDeploy" class="mode-btn active" data-mode="deploy">布阵模式</button>
+        <button id="btnModeRange" class="mode-btn" data-mode="range">攻击范围设置</button>
+        <button id="btnModeEquip" class="mode-btn" data-mode="equip">装备/转职设置</button>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="btnFocusBoard" class="btn btn-ghost" title="一键收起/展开左、下、右三个面板">简洁棋盘</button>
+        <button id="btnSaveBoard" class="btn btn-secondary" title="保存当前棋盘尺寸与可放置格子">保存棋盘</button>
+        <button id="btnSaveFormation" class="btn btn-primary" title="保存当前棋盘及已布置的棋子与装备">保存阵容</button>
+        <button id="btnExportJson" class="btn btn-ghost" title="导出当前棋盘、阵容与自定义配置为 JSON">导出</button>
+        <button id="btnImportJson" class="btn btn-ghost" title="从 JSON 导入">导入</button>
+        <input id="fileImportInput" type="file" accept=".json" hidden />
+        <input id="fileImageInput" type="file" accept="image/*" hidden />
+      </div>
+    </header>
+
+    <!-- 主体工作区：第1层全局棋盘 + 第2层悬浮三面板 -->
+    <main id="workspace" class="workspace">
+      <!-- 第 1 层：全局底层棋盘画布（支持滚轮缩放 & 右键拖动平移） -->
+      <section id="stageBoardView" class="board-canvas-layer">
+        <!-- 顶部悬浮状态条（支持向上收起/展开） -->
+        <div id="topStageDock" class="floating-stage-dock">
+          <div id="floatingStageBar" class="floating-stage-bar">
+            <span id="stageModeBadge" class="badge badge-deploy">布阵模式</span>
+            <span id="boardMetaText" class="meta-text">6×6 · 0/8 人</span>
+
+            <!-- 8人 / 9人 上限切换 -->
+            <div class="cap-switch" title="切换场上最多可放置的棋子人数">
+              <button id="btnCap8" class="cap-btn active" data-cap="8">8人</button>
+              <button id="btnCap9" class="cap-btn" data-cap="9">9人</button>
+            </div>
+
+            <label class="toggle-inline" title="同时高亮场上所有棋子的攻击范围覆盖区域">
+              <input id="chkShowAllRanges" type="checkbox" />
+              <span>全场范围</span>
+            </label>
+            <label class="toggle-inline" title="底部详情栏收起时，点击棋盘上的棋子是否自动展开">
+              <input id="chkAutoExpandBottom" type="checkbox" checked />
+              <span>自动展开底栏</span>
+            </label>
+            <button id="btnResetView" class="btn btn-ghost btn-sm" title="重置棋盘缩放与居中位置">重置视角</button>
+            <button id="btnClearPieces" class="btn btn-ghost btn-sm">清空棋子</button>
+            <div id="trashDropZone" class="trash-drop-zone" title="将场上棋子拖到此处即可删除">🗑️</div>
+          </div>
+          <button id="btnToggleTopBar" class="collapse-handle handle-top" title="向上收起/展开顶部悬浮栏">▲</button>
+        </div>
+
+        <div id="boardViewport" class="board-viewport" title="滚轮缩放，按住空白处左键或任意处右键拖动平移棋盘">
+          <div id="boardGrid" class="board-grid" role="grid" aria-label="策略棋盘"></div>
+        </div>
+      </section>
+
+      <!-- 2. 攻击范围设置模式视图 -->
+      <div id="stageRangeView" class="overlay-stage-view hidden">
+        <div class="stage-header">
+          <div class="stage-info">
+            <span class="badge badge-range">攻击范围设置模式</span>
+            <span id="rangeEditorMeta" class="meta-text">在左侧选择干员，点击下方网格绘制朝右（▶）时的攻击范围</span>
+          </div>
+          <div class="stage-tools">
+            <button id="btnRangeUploadPieceImg" class="btn btn-secondary btn-sm">更换该棋子图片</button>
+            <button id="btnRangeResetPieceImg" class="btn btn-ghost btn-sm">重置图片</button>
+          </div>
+        </div>
+
+        <div class="range-editor-body">
+          <div class="range-toolbar">
+            <div class="range-preset-tabs" id="rangePresetTabs"></div>
+            <div class="range-preset-actions">
+              <button id="btnAddRangePreset" class="btn btn-primary btn-sm">+ 新增一套范围</button>
+              <button id="btnRenameRangePreset" class="btn btn-secondary btn-sm">重命名</button>
+              <button id="btnDeleteRangePreset" class="btn btn-danger btn-sm">删除当前套</button>
+            </div>
+          </div>
+
+          <div class="range-templates-bar">
+            <span class="hint-text">快捷模板：</span>
+            <div id="rangeTemplateBtns" class="range-template-btns"></div>
+            <button id="btnClearRangeGrid" class="btn btn-ghost btn-sm">清空范围</button>
+          </div>
+
+          <div class="range-grid-wrap">
+            <div id="rangeEditorGrid" class="range-editor-grid"></div>
+          </div>
+          <div class="hint-text" style="text-align:center">
+            提示：正中心格子代表干员自身（默认朝右 ▶），在棋盘上旋转朝向时攻击范围会自动同步旋转。
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. 装备/转职设置模式视图 -->
+      <div id="stageEquipView" class="overlay-stage-view hidden">
+        <div class="stage-header">
+          <div class="stage-info">
+            <span class="badge badge-equip">装备 / 转职设置模式</span>
+            <span class="meta-text">点击图标可更换自定义图片，自由设置装备名称、类型（转职武器 / 转职道具 / 普通装备）与目标盟约</span>
+          </div>
+          <div class="stage-tools">
+            <button id="btnAddCustomEquip" class="btn btn-primary btn-sm">+ 新增装备</button>
+          </div>
+        </div>
+
+        <div id="equipEditorGrid" class="equip-editor-grid"></div>
+      </div>
+
+      <!-- 第 2 层：左侧悬浮面板 -->
+      <div id="leftDock" class="dock dock-left">
+        <aside id="panelLeft" class="panel panel-left">
+        <!-- 棋盘编辑面板 -->
+        <section id="panelEditControls" class="panel-section hidden">
+          <h2 class="panel-title">棋盘尺寸</h2>
+          <div class="size-controls">
+            <label class="field-inline">
+              <span>行数</span>
+              <input id="inputRows" type="number" min="2" max="12" value="6" />
+            </label>
+            <label class="field-inline">
+              <span>列数</span>
+              <input id="inputCols" type="number" min="2" max="12" value="6" />
+            </label>
+            <button id="btnApplySize" class="btn btn-primary btn-sm">应用尺寸</button>
+          </div>
+
+          <h2 class="panel-title">格子画笔（点击或拖动）</h2>
+          <div class="brush-group">
+            <button id="brushToggle" class="brush-btn active" data-brush="toggle">反转状态</button>
+            <button id="brushEnable" class="brush-btn" data-brush="enable">设为可放置</button>
+            <button id="brushDisable" class="brush-btn" data-brush="disable">设为不可放置</button>
+          </div>
+          <div class="quick-actions">
+            <button id="btnFillAll" class="btn btn-secondary btn-sm">全部可放置</button>
+            <button id="btnClearAllCells" class="btn btn-secondary btn-sm">全部禁用</button>
+          </div>
+
+          <h2 class="panel-title">内置棋盘模板</h2>
+          <div id="templateList" class="preset-list"></div>
+
+          <h2 class="panel-title">已保存的棋盘</h2>
+          <div id="savedBoardsList" class="preset-list"></div>
+        </section>
+
+        <!-- 布阵 / 范围模式共用的左侧面板 -->
+        <section id="panelDeployControls" class="panel-section">
+          <!-- 顶层切换：棋子库 / 装备库 -->
+          <div class="saved-tabs">
+            <button id="tabLibPieces" class="subtab active">棋子库</button>
+            <button id="tabLibEquip" class="subtab">装备库</button>
+          </div>
+
+          <!-- 棋子库视图 -->
+          <div id="libPiecesView" class="panel-section">
+            <input id="inputPieceSearch" type="text" class="search-input" placeholder="搜索干员名字..." />
+
+            <!-- 盟约分类筛选 -->
+            <div class="filter-select-row">
+              <button id="btnFilterAll" class="filter-tab active">全部</button>
+              <button id="btnFilterFav" class="filter-tab fav-tab">★ 收藏(0)</button>
+              <select id="selectTraitFilter" class="select-input select-compact"></select>
+            </div>
+
+            <!-- 按盟约禁用折叠区 -->
+            <div class="ban-box">
+              <div class="ban-header">
+                <button id="btnToggleBanBox" class="link-btn" style="padding:0;color:var(--text-muted)">
+                  盟约禁用 (<span id="banCountText">0</span>) ▾
+                </button>
+                <div class="ban-actions">
+                  <button id="btnEnableAllTraits" class="link-btn">一键全选</button>
+                  <button id="btnDisableAllTraits" class="link-btn danger">一键全禁</button>
+                </div>
+              </div>
+              <div id="traitBanList" class="ban-chips hidden"></div>
+            </div>
+
+            <div id="pieceLibrary" class="piece-library"></div>
+          </div>
+
+          <!-- 装备库视图 -->
+          <div id="libEquipView" class="panel-section hidden">
+            <div class="hint-text">直接拖动装备到棋盘上的棋子即可穿戴，或在顶部「装备/转职设置」中修改属性与图片。</div>
+            <div id="equipLibrary" class="equip-library"></div>
+          </div>
+
+          <div class="divider"></div>
+
+          <h2 class="panel-title">快速切换棋盘 / 阵容</h2>
+          <div class="saved-tabs">
+            <button id="tabSavedFormations" class="subtab active">已保存阵容</button>
+            <button id="tabQuickBoards" class="subtab">棋盘模板</button>
+          </div>
+          <div id="savedFormationsList" class="preset-list"></div>
+          <div id="quickBoardsList" class="preset-list hidden"></div>
+        </section>
+        </aside>
+        <!-- 左侧分割线 + 收起/展开按钮 -->
+        <div id="resizerLeft" class="resizer resizer-v" title="拖动调整左侧面板宽度">
+          <button id="btnToggleLeft" class="collapse-handle handle-left" title="向左收起/展开左侧面板">◀</button>
+        </div>
+      </div>
+
+      <!-- 第 2 层：底部悬浮详情栏 -->
+      <div id="bottomDock" class="dock dock-bottom">
+        <div id="resizerBottom" class="resizer resizer-h" title="拖动调整底部详情栏高度">
+          <button id="btnToggleBottom" class="collapse-handle handle-bottom" title="向下收起/展开底部详情栏">▼</button>
+        </div>
+        <section id="bottomInspector" class="bottom-inspector">
+          <div id="inspectorEmpty" class="bottom-empty">
+            点击棋盘上任意棋子，可在此调整<strong>朝向（快捷键 R）</strong>、<strong>攻击范围预设</strong>、<strong>转职武器与道具</strong>，以及<strong>自定义棋子图片</strong>。
+          </div>
+
+          <div id="inspectorBody" class="bottom-inspector-body hidden">
+            <div class="bi-col bi-col-info">
+              <div class="bi-title-row">
+                <div>
+                  <span id="inspPieceName" class="insp-name">干员</span>
+                  <span id="inspPiecePos" class="insp-pos">(1, 1)</span>
+                </div>
+                <button id="btnRemovePiece" class="btn btn-danger btn-sm">移除</button>
+              </div>
+              <div id="inspTraits" class="trait-tags"></div>
+              <div id="inspBanWarning" class="ban-warning hidden"></div>
+              <div class="img-upload-row">
+                <button id="btnUploadPieceImg" class="btn btn-secondary btn-sm">换棋子图</button>
+                <button id="btnResetPieceImg" class="btn btn-ghost btn-sm">重置图</button>
+              </div>
+            </div>
+
+            <div class="bi-col bi-col-dir">
+              <div class="insp-label">朝向（快捷键 R）</div>
+              <div class="dir-controls">
+                <button class="dir-btn" data-dir="up">▲ 上</button>
+                <button class="dir-btn" data-dir="right">▶ 右</button>
+                <button class="dir-btn" data-dir="down">▼ 下</button>
+                <button class="dir-btn" data-dir="left">◀ 左</button>
+              </div>
+              <div class="equip-slot-inline" style="margin-top:2px">
+                <select id="selectPieceRangePreset" class="select-input" title="切换该棋子当前生效的攻击范围"></select>
+              </div>
+            </div>
+
+            <div class="bi-col bi-col-equip">
+              <div class="insp-label">装备栏（可直接从左侧装备库拖入，或下方选择）</div>
+              <div class="bi-equip-grid">
+                <div class="equip-slot-inline">
+                  <select id="selectWeapon" class="select-input"></select>
+                </div>
+                <div class="equip-slot-inline">
+                  <select id="selectTransferItem" class="select-input"></select>
+                </div>
+              </div>
+              <div id="transferStatus" class="transfer-status"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- 第 2 层：右侧悬浮面板 -->
+      <div id="rightDock" class="dock dock-right">
+        <div id="resizerRight" class="resizer resizer-v" title="拖动调整右侧面板宽度">
+          <button id="btnToggleRight" class="collapse-handle handle-right" title="向右收起/展开右侧面板">▶</button>
+        </div>
+        <aside id="panelRight" class="panel panel-right">
+        <section class="panel-section">
+          <div class="panel-title-row">
+            <h2 class="panel-title">盟约状态</h2>
+            <span class="hint-text">悬停高亮 · 同名计1次</span>
+          </div>
+          <div id="synergyActiveList" class="synergy-list"></div>
+
+          <!-- 0人盟约折叠区 -->
+          <div id="synergyInactiveWrap" class="inactive-synergy-wrap hidden">
+            <button id="btnToggleInactiveSynergies" class="collapse-btn">
+              <span id="inactiveSynergyLabel">未上场盟约 (0)</span>
+              <span id="inactiveSynergyArrow">▾</span>
+            </button>
+            <div id="synergyInactiveList" class="synergy-list hidden"></div>
+          </div>
+        </section>
+      </aside>
+      </div>
+    </main>
+  </div>
+
+  <!-- 轻提示 -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

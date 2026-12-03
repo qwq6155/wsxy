@@ -1,0 +1,2003 @@
+(function () {
+  const CFG = window.GAME_CONFIG;
+  const STORAGE_BOARDS_KEY = 'bsp_saved_boards_v2';
+  const STORAGE_FORMATIONS_KEY = 'bsp_saved_formations_v2';
+  const STORAGE_FAVS_KEY = 'bsp_fav_pieces_v2';
+  const STORAGE_BANNED_KEY = 'bsp_banned_traits_v2';
+  const STORAGE_IMAGES_KEY = 'bsp_custom_images_v2';
+  const STORAGE_LAYOUT_KEY = 'bsp_layout_v2';
+  const STORAGE_RANGES_KEY = 'bsp_piece_ranges_v2';
+  const STORAGE_EQUIP_KEY = 'bsp_equipment_v2';
+  const STORAGE_TIERS_KEY = 'bsp_custom_tiers_v2';
+
+  const state = {
+    mode: 'deploy', // 'edit' | 'deploy' | 'range' | 'equip'
+    brush: 'toggle',
+    isPainting: false,
+    rows: 6,
+    cols: 6,
+    grid: [],
+    // "r,c" -> { pieceId, dir, weaponId, itemId, rangeId }
+    placedPieces: {},
+    selectedLibraryPieceId: CFG.pieces[0]?.id || null,
+    selectedCellKey: null,
+    dragPayload: null, // { type: 'library'|'board'|'equip', ... }
+    dragHoverCellKey: null, // for real-time attack range preview
+
+    // 左侧库状态
+    leftLibTab: 'pieces', // 'pieces' | 'equip'
+    pieceSearch: '',
+    libraryFilter: 'all', // 'all' | 'fav' | traitId
+    banBoxOpen: false,
+    favoritePieceIds: [],
+    bannedTraits: [],
+
+    // 右侧与棋盘叠加状态
+    hoveredTraitId: null,
+    showInactiveSynergies: false,
+    showAllRanges: false,
+    maxPieces: 8, // 8 或 9
+    customTiers: {}, // traitId -> [{ level, count, label }]
+
+    // 棋盘缩放与平移
+    boardZoom: 1,
+    boardPanX: 0,
+    boardPanY: 0,
+
+    // 攻击范围编辑器状态
+    rangeEditorPieceId: CFG.pieces[0]?.id || null,
+    rangeEditorPresetId: 'default',
+    isPaintingRange: false,
+    rangePaintVal: true,
+    customPieceRanges: {}, // pieceId -> [{ id, name, cells: [[dr,dc],...] }]
+
+    // 装备库（可自定义名称、类型、目标盟约、图片）
+    equipmentList: [],
+
+    // 自定义图片覆盖
+    customImages: {}, // "piece:op_001" | "equip:eq_01" -> dataURL
+    pendingImageTarget: null,
+
+    // 布局尺寸与收起状态
+    layout: {
+      leftWidth: 300,
+      rightWidth: 290,
+      bottomHeight: 132,
+      leftCollapsed: false,
+      rightCollapsed: false,
+      bottomCollapsed: false,
+      topCollapsed: false,
+      autoExpandBottom: true
+    },
+
+    savedBoards: [],
+    savedFormations: []
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const el = {
+    btnModeEdit: $('btnModeEdit'),
+    btnModeDeploy: $('btnModeDeploy'),
+    btnModeRange: $('btnModeRange'),
+    btnModeEquip: $('btnModeEquip'),
+    btnFocusBoard: $('btnFocusBoard'),
+    btnSaveBoard: $('btnSaveBoard'),
+    btnSaveFormation: $('btnSaveFormation'),
+    btnExportJson: $('btnExportJson'),
+    btnImportJson: $('btnImportJson'),
+    fileImportInput: $('fileImportInput'),
+    fileImageInput: $('fileImageInput'),
+
+    panelLeft: $('panelLeft'),
+    panelRight: $('panelRight'),
+    bottomDock: $('bottomDock'),
+    bottomInspector: $('bottomInspector'),
+    resizerLeft: $('resizerLeft'),
+    resizerRight: $('resizerRight'),
+    resizerBottom: $('resizerBottom'),
+    btnToggleLeft: $('btnToggleLeft'),
+    btnToggleRight: $('btnToggleRight'),
+    btnToggleBottom: $('btnToggleBottom'),
+    chkAutoExpandBottom: $('chkAutoExpandBottom'),
+    chkShowAllRanges: $('chkShowAllRanges'),
+
+    panelEditControls: $('panelEditControls'),
+    panelDeployControls: $('panelDeployControls'),
+    inputRows: $('inputRows'),
+    inputCols: $('inputCols'),
+    btnApplySize: $('btnApplySize'),
+    btnFillAll: $('btnFillAll'),
+    btnClearAllCells: $('btnClearAllCells'),
+    templateList: $('templateList'),
+    savedBoardsList: $('savedBoardsList'),
+
+    tabLibPieces: $('tabLibPieces'),
+    tabLibEquip: $('tabLibEquip'),
+    libPiecesView: $('libPiecesView'),
+    libEquipView: $('libEquipView'),
+    inputPieceSearch: $('inputPieceSearch'),
+    btnFilterAll: $('btnFilterAll'),
+    btnFilterFav: $('btnFilterFav'),
+    selectTraitFilter: $('selectTraitFilter'),
+    btnToggleBanBox: $('btnToggleBanBox'),
+    banCountText: $('banCountText'),
+    btnEnableAllTraits: $('btnEnableAllTraits'),
+    btnDisableAllTraits: $('btnDisableAllTraits'),
+    traitBanList: $('traitBanList'),
+    pieceLibrary: $('pieceLibrary'),
+    equipLibrary: $('equipLibrary'),
+
+    tabSavedFormations: $('tabSavedFormations'),
+    tabQuickBoards: $('tabQuickBoards'),
+    savedFormationsList: $('savedFormationsList'),
+    quickBoardsList: $('quickBoardsList'),
+
+    stageBoardView: $('stageBoardView'),
+    stageRangeView: $('stageRangeView'),
+    stageEquipView: $('stageEquipView'),
+    stageModeBadge: $('stageModeBadge'),
+    boardMetaText: $('boardMetaText'),
+    btnCap8: $('btnCap8'),
+    btnCap9: $('btnCap9'),
+    btnResetView: $('btnResetView'),
+    btnClearPieces: $('btnClearPieces'),
+    trashDropZone: $('trashDropZone'),
+    topStageDock: $('topStageDock'),
+    btnToggleTopBar: $('btnToggleTopBar'),
+    boardViewport: $('boardViewport'),
+    boardGrid: $('boardGrid'),
+
+    rangeEditorMeta: $('rangeEditorMeta'),
+    btnRangeUploadPieceImg: $('btnRangeUploadPieceImg'),
+    btnRangeResetPieceImg: $('btnRangeResetPieceImg'),
+    rangePresetTabs: $('rangePresetTabs'),
+    btnAddRangePreset: $('btnAddRangePreset'),
+    btnRenameRangePreset: $('btnRenameRangePreset'),
+    btnDeleteRangePreset: $('btnDeleteRangePreset'),
+    rangeTemplateBtns: $('rangeTemplateBtns'),
+    btnClearRangeGrid: $('btnClearRangeGrid'),
+    rangeEditorGrid: $('rangeEditorGrid'),
+
+    btnAddCustomEquip: $('btnAddCustomEquip'),
+    equipEditorGrid: $('equipEditorGrid'),
+
+    synergyActiveList: $('synergyActiveList'),
+    synergyInactiveWrap: $('synergyInactiveWrap'),
+    btnToggleInactiveSynergies: $('btnToggleInactiveSynergies'),
+    inactiveSynergyLabel: $('inactiveSynergyLabel'),
+    inactiveSynergyArrow: $('inactiveSynergyArrow'),
+    synergyInactiveList: $('synergyInactiveList'),
+
+    inspectorEmpty: $('inspectorEmpty'),
+    inspectorBody: $('inspectorBody'),
+    inspPieceName: $('inspPieceName'),
+    inspPiecePos: $('inspPiecePos'),
+    inspTraits: $('inspTraits'),
+    inspBanWarning: $('inspBanWarning'),
+    btnRemovePiece: $('btnRemovePiece'),
+    btnUploadPieceImg: $('btnUploadPieceImg'),
+    btnResetPieceImg: $('btnResetPieceImg'),
+    selectPieceRangePreset: $('selectPieceRangePreset'),
+    selectWeapon: $('selectWeapon'),
+    selectTransferItem: $('selectTransferItem'),
+    transferStatus: $('transferStatus'),
+    toast: $('toast')
+  };
+
+  let toastTimer = null;
+  function showToast(msg) {
+    el.toast.textContent = msg;
+    el.toast.classList.remove('hidden');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.toast.classList.add('hidden'), 2400);
+  }
+
+  function cellKey(r, c) { return `${r},${c}`; }
+  function getPieceDef(pieceId) { return CFG.pieces.find((p) => p.id === pieceId); }
+  function getEquipDef(equipId) { return state.equipmentList.find((e) => e.id === equipId); }
+  function getDirDef(dirId) { return CFG.directions.find((d) => d.id === dirId) || CFG.directions[1]; }
+  function cloneGrid(grid) { return grid.map((row) => [...row]); }
+
+  function loadStorage(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch {
+      return fallback;
+    }
+  }
+
+  function saveStorage(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+      showToast('本地存储空间不足，保存失败');
+    }
+  }
+
+  // 图片获取
+  function getPieceImage(pieceId) {
+    return state.customImages[`piece:${pieceId}`] || getPieceDef(pieceId)?.image || '';
+  }
+
+  function getEquipImage(equipId) {
+    if (!equipId) return '';
+    return state.customImages[`equip:${equipId}`] || getEquipDef(equipId)?.image || '';
+  }
+
+  function compressImageFile(file, callback) {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const size = 128;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        const minSide = Math.min(img.width, img.height);
+        const sx = (img.width - minSide) / 2;
+        const sy = (img.height - minSide) / 2;
+        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+        callback(canvas.toDataURL('image/webp', 0.82));
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  // 获取某棋子的所有攻击范围预设
+  function getPieceRanges(pieceId) {
+    if (state.customPieceRanges[pieceId] && state.customPieceRanges[pieceId].length > 0) {
+      return state.customPieceRanges[pieceId];
+    }
+    const def = getPieceDef(pieceId);
+    if (def && def.ranges && def.ranges.length > 0) {
+      return JSON.parse(JSON.stringify(def.ranges));
+    }
+    return [{ id: 'default', name: '默认范围', cells: [[0, 0], [0, 1]] }];
+  }
+
+  function ensureEditablePieceRanges(pieceId) {
+    if (!state.customPieceRanges[pieceId] || state.customPieceRanges[pieceId].length === 0) {
+      state.customPieceRanges[pieceId] = getPieceRanges(pieceId);
+    }
+    return state.customPieceRanges[pieceId];
+  }
+
+  // 将“朝右”基准相对坐标 [dr, dc] 按 4 方向旋转
+  function rotateOffset(dr, dc, dir) {
+    if (dir === 'right') return [dr, dc];
+    if (dir === 'down') return [dc, -dr];
+    if (dir === 'left') return [-dr, -dc];
+    if (dir === 'up') return [-dc, dr];
+    return [dr, dc];
+  }
+
+  // 计算某个棋子在 (r, c) 处的绝对攻击范围格子集合
+  function getAttackCellsForPlacement(r, c, pieceId, dir, rangeId) {
+    const ranges = getPieceRanges(pieceId);
+    const preset = ranges.find((x) => x.id === rangeId) || ranges[0];
+    const set = new Set();
+    if (!preset) return set;
+    preset.cells.forEach(([dr, dc]) => {
+      const [rr, cc] = rotateOffset(dr, dc, dir);
+      const nr = r + rr;
+      const nc = c + cc;
+      if (nr >= 0 && nr < state.rows && nc >= 0 && nc < state.cols) {
+        set.add(cellKey(nr, nc));
+      }
+    });
+    return set;
+  }
+
+  // 评估棋子属性与转职（武器栏 + 道具栏组合触发）
+  function evaluatePieceTraits(placed) {
+    const def = getPieceDef(placed.pieceId);
+    if (!def) return { innate: [], extra: null, all: [], status: 'none', message: '' };
+
+    const innate = [...def.traits];
+    const weapon = placed.weaponId ? getEquipDef(placed.weaponId) : null;
+    const item = placed.itemId ? getEquipDef(placed.itemId) : null;
+
+    const isTransferWeapon = weapon && weapon.role === 'weapon' && weapon.targetTrait;
+    const isTransferItem = item && item.role === 'transferItem';
+
+    if (!weapon && !item) {
+      return {
+        innate, extra: null, all: innate, status: 'idle',
+        message: '同时装备“转职武器”和“转职道具”即可触发转职。'
+      };
+    }
+
+    if (isTransferWeapon && !isTransferItem) {
+      return {
+        innate, extra: null, all: innate, status: 'warn',
+        message: `已装备 ${weapon.name}，还需在道具栏装备“转职道具”才能触发转职。`
+      };
+    }
+
+    if (!isTransferWeapon && isTransferItem) {
+      return {
+        innate, extra: null, all: innate, status: 'warn',
+        message: `已装备 ${item.name}，请在武器栏选择一把“转职武器”。`
+      };
+    }
+
+    if (isTransferWeapon && isTransferItem) {
+      if (innate.includes(weapon.targetTrait)) {
+        const traitName = CFG.traits[weapon.targetTrait]?.name || weapon.targetTrait;
+        return {
+          innate, extra: null, all: innate, status: 'warn',
+          message: `未生效：该棋子已自带「${traitName}」，不能重复获得。`
+        };
+      }
+      const traitName = CFG.traits[weapon.targetTrait]?.name || weapon.targetTrait;
+      return {
+        innate, extra: weapon.targetTrait, all: [...innate, weapon.targetTrait], status: 'ok',
+        message: `转职生效！额外获得「${traitName}」。`
+      };
+    }
+
+    return {
+      innate, extra: null, all: innate, status: 'idle',
+      message: '当前装备未构成转职组合。'
+    };
+  }
+
+  function getBannedTraitsOfPiece(pieceId, extraTrait = null) {
+    const def = getPieceDef(pieceId);
+    if (!def) return [];
+    const traits = extraTrait ? [...def.traits, extraTrait] : def.traits;
+    return traits.filter((tId) => state.bannedTraits.includes(tId));
+  }
+
+  function getTraitTiers(traitId) {
+    if (state.customTiers[traitId] && state.customTiers[traitId].length > 0) {
+      return state.customTiers[traitId];
+    }
+    return CFG.traits[traitId]?.tiers || [{ level: 1, count: 3, label: '基础' }, { level: 2, count: 5, label: '加强' }];
+  }
+
+  // 计算全局盟约（同名棋子只计 1 次）
+  function calculateSynergies() {
+    const traitPieceSets = {};
+    Object.keys(CFG.traits).forEach((tId) => { traitPieceSets[tId] = new Set(); });
+
+    Object.values(state.placedPieces).forEach((placed) => {
+      const { all } = evaluatePieceTraits(placed);
+      all.forEach((tId) => {
+        if (traitPieceSets[tId]) traitPieceSets[tId].add(placed.pieceId);
+      });
+    });
+
+    const results = Object.values(CFG.traits).map((trait) => {
+      const count = traitPieceSets[trait.id].size;
+      const tiers = getTraitTiers(trait.id);
+      let activeTier = null;
+      for (const tier of tiers) {
+        if (count >= tier.count) activeTier = tier;
+      }
+      return { trait, tiers, count, activeTier, level: activeTier ? activeTier.level : 0 };
+    });
+
+    results.sort((a, b) => {
+      if (b.level !== a.level) return b.level - a.level;
+      if (b.count !== a.count) return b.count - a.count;
+      return a.trait.id.localeCompare(b.trait.id);
+    });
+
+    return results;
+  }
+
+  // 棋盘操作
+  function applyBoardTemplate(tpl, clearPieces = false) {
+    state.rows = tpl.rows;
+    state.cols = tpl.cols;
+    state.grid = cloneGrid(tpl.grid);
+    el.inputRows.value = state.rows;
+    el.inputCols.value = state.cols;
+    if (clearPieces) {
+      state.placedPieces = {};
+      state.selectedCellKey = null;
+    } else {
+      pruneInvalidPieces();
+    }
+    renderAll();
+  }
+
+  function resizeBoard(newRows, newCols) {
+    const rows = Math.max(2, Math.min(12, Number(newRows) || 6));
+    const cols = Math.max(2, Math.min(12, Number(newCols) || 6));
+    const nextGrid = [];
+    for (let r = 0; r < rows; r++) {
+      const row = [];
+      for (let c = 0; c < cols; c++) {
+        row.push(r < state.rows && c < state.cols ? state.grid[r][c] : 1);
+      }
+      nextGrid.push(row);
+    }
+    state.rows = rows;
+    state.cols = cols;
+    state.grid = nextGrid;
+    el.inputRows.value = rows;
+    el.inputCols.value = cols;
+    pruneInvalidPieces();
+    renderAll();
+    showToast(`棋盘已调整为 ${rows}×${cols}`);
+  }
+
+  function pruneInvalidPieces() {
+    Object.keys(state.placedPieces).forEach((key) => {
+      const [r, c] = key.split(',').map(Number);
+      if (r >= state.rows || c >= state.cols || state.grid[r][c] !== 1) {
+        delete state.placedPieces[key];
+        if (state.selectedCellKey === key) state.selectedCellKey = null;
+      }
+    });
+  }
+
+  function paintCell(r, c) {
+    if (state.brush === 'toggle') state.grid[r][c] = state.grid[r][c] === 1 ? 0 : 1;
+    else if (state.brush === 'enable') state.grid[r][c] = 1;
+    else state.grid[r][c] = 0;
+
+    if (state.grid[r][c] === 0) {
+      const k = cellKey(r, c);
+      if (state.placedPieces[k]) {
+        delete state.placedPieces[k];
+        if (state.selectedCellKey === k) state.selectedCellKey = null;
+      }
+    }
+    renderBoard();
+    renderSynergies();
+    renderInspector();
+  }
+
+  // 4 模式切换
+  function setMode(mode) {
+    state.mode = mode;
+    el.btnModeEdit.classList.toggle('active', mode === 'edit');
+    el.btnModeDeploy.classList.toggle('active', mode === 'deploy');
+    el.btnModeRange.classList.toggle('active', mode === 'range');
+    el.btnModeEquip.classList.toggle('active', mode === 'equip');
+
+    el.panelEditControls.classList.toggle('hidden', mode !== 'edit');
+    el.panelDeployControls.classList.toggle('hidden', mode === 'edit');
+
+    el.stageBoardView.classList.toggle('hidden', mode !== 'edit' && mode !== 'deploy');
+    el.stageRangeView.classList.toggle('hidden', mode !== 'range');
+    el.stageEquipView.classList.toggle('hidden', mode !== 'equip');
+
+    if (mode === 'edit') {
+      el.stageModeBadge.textContent = '棋盘编辑模式';
+      el.stageModeBadge.className = 'badge badge-edit';
+    } else if (mode === 'deploy') {
+      el.stageModeBadge.textContent = '布阵模式';
+      el.stageModeBadge.className = 'badge badge-deploy';
+    } else if (mode === 'range') {
+      setLeftLibTab('pieces');
+      renderRangeEditor();
+    } else if (mode === 'equip') {
+      renderEquipEditor();
+    }
+    renderBoard();
+  }
+
+  function setLeftLibTab(tab) {
+    state.leftLibTab = tab;
+    el.tabLibPieces.classList.toggle('active', tab === 'pieces');
+    el.tabLibEquip.classList.toggle('active', tab === 'equip');
+    el.libPiecesView.classList.toggle('hidden', tab !== 'pieces');
+    el.libEquipView.classList.toggle('hidden', tab !== 'equip');
+  }
+
+  // 渲染：左侧筛选与禁用
+  function renderLibraryFiltersAndBans() {
+    el.btnFilterAll.classList.toggle('active', state.libraryFilter === 'all');
+    el.btnFilterFav.classList.toggle('active', state.libraryFilter === 'fav');
+    el.btnFilterFav.textContent = `★ 收藏(${state.favoritePieceIds.length})`;
+
+    // 下拉盟约筛选
+    const curVal = (state.libraryFilter !== 'all' && state.libraryFilter !== 'fav') ? state.libraryFilter : '';
+    el.selectTraitFilter.innerHTML = '<option value="">按盟约筛选...</option>';
+    Object.values(CFG.traits).forEach((t) => {
+      const opt = document.createElement('option');
+      opt.value = t.id;
+      opt.textContent = t.name;
+      el.selectTraitFilter.appendChild(opt);
+    });
+    el.selectTraitFilter.value = curVal;
+
+    // 禁用区
+    el.banCountText.textContent = state.bannedTraits.length;
+    el.traitBanList.classList.toggle('hidden', !state.banBoxOpen);
+    el.traitBanList.innerHTML = '';
+    Object.values(CFG.traits).forEach((t) => {
+      const isBanned = state.bannedTraits.includes(t.id);
+      const chip = document.createElement('button');
+      chip.className = 'ban-chip' + (isBanned ? ' banned' : '');
+      chip.innerHTML = `<span>${isBanned ? '✕' : '✓'}</span><span>${t.name}</span>`;
+      chip.addEventListener('click', () => {
+        if (isBanned) {
+          state.bannedTraits = state.bannedTraits.filter((id) => id !== t.id);
+        } else {
+          state.bannedTraits.push(t.id);
+          checkPlacedBannedNotice([t.id]);
+        }
+        saveStorage(STORAGE_BANNED_KEY, state.bannedTraits);
+        renderLibraryFiltersAndBans();
+        renderPieceLibrary();
+        renderBoard();
+        renderInspector();
+      });
+      el.traitBanList.appendChild(chip);
+    });
+  }
+
+  function checkPlacedBannedNotice(newlyBannedTraitIds) {
+    const affectedNames = new Set();
+    Object.values(state.placedPieces).forEach((placed) => {
+      const evalRes = evaluatePieceTraits(placed);
+      if (evalRes.all.some((tId) => newlyBannedTraitIds.includes(tId))) {
+        const def = getPieceDef(placed.pieceId);
+        if (def) affectedNames.add(def.name);
+      }
+    });
+    if (affectedNames.size > 0) {
+      showToast(`提示：场上已有棋子（${[...affectedNames].join('、')}）所属盟约已被禁用`);
+    }
+  }
+
+  // 渲染：棋子库
+  function renderPieceLibrary() {
+    el.pieceLibrary.innerHTML = '';
+    const kw = state.pieceSearch.trim().toLowerCase();
+
+    const visiblePieces = CFG.pieces.filter((piece) => {
+      if (state.mode !== 'range' && piece.traits.some((tId) => state.bannedTraits.includes(tId))) return false;
+      if (kw && !piece.name.toLowerCase().includes(kw)) return false;
+      if (state.libraryFilter === 'fav') return state.favoritePieceIds.includes(piece.id);
+      if (state.libraryFilter !== 'all') return piece.traits.includes(state.libraryFilter);
+      return true;
+    });
+
+    if (visiblePieces.length === 0) {
+      el.pieceLibrary.innerHTML = '<div class="empty-state" style="grid-column:1/-1">没有符合条件的干员</div>';
+      return;
+    }
+
+    visiblePieces.forEach((piece) => {
+      const isFav = state.favoritePieceIds.includes(piece.id);
+      const imgUrl = getPieceImage(piece.id);
+      const isSelected = state.mode === 'range'
+        ? state.rangeEditorPieceId === piece.id
+        : state.selectedLibraryPieceId === piece.id;
+
+      const card = document.createElement('div');
+      card.className = 'piece-card' + (isSelected ? ' selected' : '');
+      card.draggable = state.mode === 'deploy';
+
+      const traitsHtml = piece.traits
+        .map((tId) => {
+          const t = CFG.traits[tId];
+          return `<span class="trait-pill" style="color:${t.color};background:${t.bg}">${t.name}</span>`;
+        })
+        .join('');
+
+      card.innerHTML = `
+        <div class="piece-card-thumb">
+          ${imgUrl ? `<img src="${imgUrl}" alt="${piece.name}" />` : piece.name.slice(-1)}
+        </div>
+        <div class="piece-card-body">
+          <div class="piece-card-name">${piece.name}</div>
+          <div class="trait-tags">${traitsHtml}</div>
+        </div>
+        <button class="fav-star-btn ${isFav ? 'active' : ''}" title="${isFav ? '取消收藏' : '加入收藏'}">${isFav ? '★' : '☆'}</button>
+      `;
+
+      card.querySelector('.fav-star-btn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (isFav) state.favoritePieceIds = state.favoritePieceIds.filter((id) => id !== piece.id);
+        else state.favoritePieceIds.push(piece.id);
+        saveStorage(STORAGE_FAVS_KEY, state.favoritePieceIds);
+        renderLibraryFiltersAndBans();
+        renderPieceLibrary();
+      });
+
+      card.addEventListener('click', () => {
+        if (state.mode === 'range') {
+          state.rangeEditorPieceId = piece.id;
+          const ranges = getPieceRanges(piece.id);
+          state.rangeEditorPresetId = ranges[0]?.id || 'default';
+          renderPieceLibrary();
+          renderRangeEditor();
+        } else {
+          state.selectedLibraryPieceId = piece.id;
+          state.selectedCellKey = null;
+          renderPieceLibrary();
+          renderBoard();
+          renderInspector();
+        }
+      });
+
+      card.addEventListener('dragstart', (e) => {
+        if (state.mode !== 'deploy') return;
+        state.dragPayload = { type: 'library', pieceId: piece.id };
+        state.selectedLibraryPieceId = piece.id;
+        card.classList.add('dragging');
+        e.dataTransfer.effectAllowed = 'copy';
+        e.dataTransfer.setData('text/plain', piece.id);
+      });
+
+      card.addEventListener('dragend', () => {
+        card.classList.remove('dragging');
+        state.dragPayload = null;
+        state.dragHoverCellKey = null;
+        renderBoard();
+      });
+
+      el.pieceLibrary.appendChild(card);
+    });
+  }
+
+  // 渲染：左侧装备库（可拖拽到场上棋子）
+  function renderEquipLibrary() {
+    el.equipLibrary.innerHTML = '';
+    state.equipmentList.forEach((eq) => {
+      const imgUrl = getEquipImage(eq.id);
+      const roleLabel = eq.role === 'transferItem'
+        ? '转职道具'
+        : eq.role === 'weapon'
+          ? (CFG.traits[eq.targetTrait]?.name || '转职武器')
+          : '普通装备';
+
+      const card = document.createElement('div');
+      card.className = 'equip-lib-card';
+      card.draggable = true;
+      card.title = `${eq.name}（${roleLabel}）— 拖到棋盘上的棋子即可穿戴`;
+      card.innerHTML = `
+        <img src="${imgUrl}" alt="${eq.name}" />
+        <div class="equip-lib-name">${eq.name}</div>
+        <span class="equip-lib-tag role-${eq.role}">${roleLabel}</span>
+      `;
+
+      card.addEventListener('dragstart', (e) => {
+        state.dragPayload = { type: 'equip', equipId: eq.id };
+        e.dataTransfer.effectAllowed = 'copy';
+        e.dataTransfer.setData('text/plain', eq.id);
+      });
+
+      card.addEventListener('dragend', () => {
+        state.dragPayload = null;
+        state.dragHoverCellKey = null;
+        clearDragOverHighlights();
+      });
+
+      el.equipLibrary.appendChild(card);
+    });
+  }
+
+  // 渲染：棋盘（含攻击范围高亮：选中棋子 / 全场覆盖 / 拖拽实时预览）
+  function renderBoard() {
+    el.boardGrid.innerHTML = '';
+    el.boardGrid.className = `board-grid mode-${state.mode}`;
+    el.boardGrid.style.gridTemplateColumns = `repeat(${state.cols}, 98px)`;
+
+    const hlTrait = state.hoveredTraitId ? CFG.traits[state.hoveredTraitId] : null;
+
+    // 1. 计算攻击范围集合
+    const selectedRangeCells = new Set();
+    const allRangeCells = new Set();
+    const previewRangeCells = new Set();
+
+    if (state.mode === 'deploy') {
+      if (state.showAllRanges) {
+        Object.entries(state.placedPieces).forEach(([k, p]) => {
+          const [pr, pc] = k.split(',').map(Number);
+          getAttackCellsForPlacement(pr, pc, p.pieceId, p.dir, p.rangeId).forEach((ak) => allRangeCells.add(ak));
+        });
+      }
+
+      if (state.selectedCellKey && state.placedPieces[state.selectedCellKey]) {
+        const [sr, sc] = state.selectedCellKey.split(',').map(Number);
+        const sp = state.placedPieces[state.selectedCellKey];
+        getAttackCellsForPlacement(sr, sc, sp.pieceId, sp.dir, sp.rangeId).forEach((ak) => selectedRangeCells.add(ak));
+      }
+
+      if (state.dragHoverCellKey && state.dragPayload && state.dragPayload.type !== 'equip') {
+        const [hr, hc] = state.dragHoverCellKey.split(',').map(Number);
+        if (state.dragPayload.type === 'library') {
+          getAttackCellsForPlacement(hr, hc, state.dragPayload.pieceId, 'right', 'default').forEach((ak) => previewRangeCells.add(ak));
+        } else if (state.dragPayload.type === 'board' && state.placedPieces[state.dragPayload.fromKey]) {
+          const mp = state.placedPieces[state.dragPayload.fromKey];
+          getAttackCellsForPlacement(hr, hc, mp.pieceId, mp.dir, mp.rangeId).forEach((ak) => previewRangeCells.add(ak));
+        }
+      }
+    }
+
+    let enabledCount = 0;
+
+    for (let r = 0; r < state.rows; r++) {
+      for (let c = 0; c < state.cols; c++) {
+        const isEnabled = state.grid[r][c] === 1;
+        if (isEnabled) enabledCount++;
+        const key = cellKey(r, c);
+        const placed = state.placedPieces[key];
+
+        const cell = document.createElement('div');
+        cell.className = `board-cell ${isEnabled ? 'enabled' : 'disabled'}`;
+        if (state.selectedCellKey === key) cell.classList.add('selected');
+        if (allRangeCells.has(key)) cell.classList.add('range-all');
+        if (selectedRangeCells.has(key)) cell.classList.add('range-selected');
+        if (previewRangeCells.has(key)) cell.classList.add('range-preview');
+        if (state.dragHoverCellKey === key) cell.classList.add('drag-over');
+
+        const coord = document.createElement('span');
+        coord.className = 'cell-coord';
+        coord.textContent = `${r + 1},${c + 1}`;
+        cell.appendChild(coord);
+
+        if (placed && isEnabled) {
+          const def = getPieceDef(placed.pieceId);
+          const dirDef = getDirDef(placed.dir);
+          const evalRes = evaluatePieceTraits(placed);
+          const bannedList = getBannedTraitsOfPiece(placed.pieceId, evalRes.extra);
+          const pieceImg = getPieceImage(placed.pieceId);
+          const weaponDef = placed.weaponId ? getEquipDef(placed.weaponId) : null;
+          const itemDef = placed.itemId ? getEquipDef(placed.itemId) : null;
+          const weaponImg = getEquipImage(placed.weaponId);
+          const itemImg = getEquipImage(placed.itemId);
+
+          if (hlTrait) {
+            if (evalRes.all.includes(hlTrait.id)) {
+              cell.classList.add('synergy-highlight');
+              cell.style.setProperty('--hl-color', hlTrait.color);
+            } else {
+              cell.classList.add('synergy-dim');
+            }
+          }
+
+          const token = document.createElement('div');
+          token.className = 'piece-token' + (bannedList.length > 0 ? ' has-banned' : '');
+          const traitNames = evalRes.all.map((id) => CFG.traits[id]?.name || id).join(' / ');
+          token.title = `${def ? def.name : placed.pieceId}｜盟约：${traitNames}${bannedList.length > 0 ? '（含已禁用盟约）' : ''}`;
+
+          if (state.mode === 'deploy') {
+            token.draggable = true;
+            token.addEventListener('dragstart', (e) => {
+              state.dragPayload = { type: 'board', fromKey: key };
+              state.selectedCellKey = key;
+              token.classList.add('dragging');
+              el.trashDropZone.classList.add('trash-ready');
+              e.dataTransfer.effectAllowed = 'move';
+              e.dataTransfer.setData('text/plain', key);
+            });
+            token.addEventListener('dragend', () => {
+              token.classList.remove('dragging');
+              el.trashDropZone.classList.remove('trash-ready', 'trash-over');
+              state.dragPayload = null;
+              state.dragHoverCellKey = null;
+              renderBoard();
+            });
+          }
+
+          token.innerHTML = `
+            ${bannedList.length > 0 ? '<span class="piece-ban-badge" title="该棋子所属盟约已被禁用">禁</span>' : ''}
+            <div class="piece-name-col">${def ? def.name : placed.pieceId}</div>
+            <div class="piece-center-col">
+              ${pieceImg ? `<img class="piece-center-img" src="${pieceImg}" alt="" />` : `<span class="piece-center-placeholder">${(def?.name || '?').slice(-1)}</span>`}
+              <span class="piece-dir dir-${dirDef.id}" title="朝向：${dirDef.label}">${dirDef.arrow}</span>
+            </div>
+            <div class="piece-equip-slot weapon-slot ${weaponDef ? 'filled-weapon' : ''}" title="${weaponDef ? weaponDef.name : '武器栏（空）'}">
+              ${weaponDef ? (weaponImg ? `<img src="${weaponImg}" alt="" />` : `<span>${weaponDef.short || '武'}</span>`) : ''}
+            </div>
+            <div class="piece-equip-slot item-slot ${itemDef ? 'filled-item' : ''}" title="${itemDef ? itemDef.name : '道具栏（空）'}">
+              ${itemDef ? (itemImg ? `<img src="${itemImg}" alt="" />` : `<span>${itemDef.short || '道'}</span>`) : ''}
+            </div>
+          `;
+          cell.appendChild(token);
+        }
+
+        // 事件
+        cell.addEventListener('mousedown', (e) => {
+          if (e.button !== 0) return;
+          if (state.mode === 'edit') {
+            state.isPainting = true;
+            paintCell(r, c);
+          }
+        });
+
+        cell.addEventListener('click', () => {
+          if (state.mode === 'deploy') handleDeployCellClick(r, c);
+        });
+
+        cell.addEventListener('mouseenter', () => {
+          if (state.mode === 'edit' && state.isPainting && state.brush !== 'toggle') {
+            paintCell(r, c);
+          }
+        });
+
+        if (state.mode === 'deploy' && isEnabled) {
+          cell.addEventListener('dragover', (e) => {
+            if (!state.dragPayload) return;
+            e.preventDefault();
+            e.dataTransfer.dropEffect = state.dragPayload.type === 'board' ? 'move' : 'copy';
+            if (state.dragHoverCellKey !== key) {
+              state.dragHoverCellKey = key;
+              // 轻量更新预览高亮而不重建整个 DOM（避免中断 drag 事件）
+              updateDragPreviewHighlights(r, c);
+            }
+          });
+          cell.addEventListener('drop', (e) => {
+            e.preventDefault();
+            state.dragHoverCellKey = null;
+            handleDropOnCell(r, c);
+          });
+        }
+
+        cell.dataset.key = key;
+        el.boardGrid.appendChild(cell);
+      }
+    }
+
+    const pieceCount = Object.keys(state.placedPieces).length;
+    const overCap = pieceCount > state.maxPieces;
+    el.boardMetaText.textContent = `${state.rows}×${state.cols} · ${pieceCount}/${state.maxPieces} 人${overCap ? ' (超出上限)' : ''}`;
+    el.boardMetaText.classList.toggle('over-cap', overCap);
+    applyBoardTransform();
+  }
+
+  function applyBoardTransform() {
+    el.boardGrid.style.transform = `translate(${state.boardPanX}px, ${state.boardPanY}px) scale(${state.boardZoom})`;
+  }
+
+  // 拖动经过格子时实时更新攻击范围预览（不重建 DOM，顺滑无闪烁）
+  function updateDragPreviewHighlights(hr, hc) {
+    const previewSet = new Set();
+    if (state.dragPayload && state.dragPayload.type === 'library') {
+      getAttackCellsForPlacement(hr, hc, state.dragPayload.pieceId, 'right', 'default').forEach((k) => previewSet.add(k));
+    } else if (state.dragPayload && state.dragPayload.type === 'board' && state.placedPieces[state.dragPayload.fromKey]) {
+      const mp = state.placedPieces[state.dragPayload.fromKey];
+      getAttackCellsForPlacement(hr, hc, mp.pieceId, mp.dir, mp.rangeId).forEach((k) => previewSet.add(k));
+    }
+    const targetKey = cellKey(hr, hc);
+    el.boardGrid.querySelectorAll('.board-cell').forEach((cellEl) => {
+      const k = cellEl.dataset.key;
+      cellEl.classList.toggle('drag-over', k === targetKey);
+      cellEl.classList.toggle('range-preview', previewSet.has(k));
+    });
+  }
+
+  function clearDragOverHighlights() {
+    el.boardGrid.querySelectorAll('.board-cell').forEach((c) => {
+      c.classList.remove('drag-over', 'range-preview');
+    });
+  }
+
+  function handleDropOnCell(r, c) {
+    if (state.mode !== 'deploy' || state.grid[r][c] !== 1 || !state.dragPayload) return;
+    const targetKey = cellKey(r, c);
+    const payload = state.dragPayload;
+    state.dragPayload = null;
+
+    if (payload.type === 'equip') {
+      const placed = state.placedPieces[targetKey];
+      const eq = getEquipDef(payload.equipId);
+      if (!placed || !eq) {
+        showToast('请把装备拖到已放置的棋子上');
+        clearDragOverHighlights();
+        return;
+      }
+      if (eq.role === 'transferItem') {
+        placed.itemId = eq.id;
+      } else {
+        placed.weaponId = eq.id;
+      }
+      state.selectedCellKey = targetKey;
+      renderBoard();
+      renderSynergies();
+      renderInspector();
+      showToast(`已为 ${getPieceDef(placed.pieceId)?.name} 装备 ${eq.name}`);
+      return;
+    }
+
+    if (payload.type === 'library') {
+      const isReplacing = Boolean(state.placedPieces[targetKey]);
+      if (!isReplacing && Object.keys(state.placedPieces).length >= state.maxPieces) {
+        showToast(`已达上场人数上限（${state.maxPieces}人），可切换至 9 人模式或替换已有棋子`);
+        clearDragOverHighlights();
+        return;
+      }
+      state.placedPieces[targetKey] = {
+        pieceId: payload.pieceId,
+        dir: 'right',
+        weaponId: '',
+        itemId: '',
+        rangeId: getPieceRanges(payload.pieceId)[0]?.id || 'default'
+      };
+      state.selectedCellKey = targetKey;
+      renderAll();
+      return;
+    }
+
+    if (payload.type === 'board') {
+      const fromKey = payload.fromKey;
+      if (fromKey === targetKey || !state.placedPieces[fromKey]) {
+        clearDragOverHighlights();
+        return;
+      }
+      const movingPiece = state.placedPieces[fromKey];
+      const targetPiece = state.placedPieces[targetKey];
+      if (targetPiece) {
+        state.placedPieces[targetKey] = movingPiece;
+        state.placedPieces[fromKey] = targetPiece;
+      } else {
+        state.placedPieces[targetKey] = movingPiece;
+        delete state.placedPieces[fromKey];
+      }
+      state.selectedCellKey = targetKey;
+      renderBoard();
+      renderInspector();
+    }
+  }
+
+  function handleDeployCellClick(r, c) {
+    if (state.grid[r][c] !== 1) return;
+    const key = cellKey(r, c);
+    const existing = state.placedPieces[key];
+
+    if (existing) {
+      state.selectedCellKey = key;
+      if (state.layout.bottomCollapsed && state.layout.autoExpandBottom) {
+        state.layout.bottomCollapsed = false;
+        saveStorage(STORAGE_LAYOUT_KEY, state.layout);
+        applyLayout();
+      }
+      renderBoard();
+      renderInspector();
+      return;
+    }
+
+    if (state.selectedCellKey && state.placedPieces[state.selectedCellKey]) {
+      state.placedPieces[key] = state.placedPieces[state.selectedCellKey];
+      delete state.placedPieces[state.selectedCellKey];
+      state.selectedCellKey = key;
+      renderBoard();
+      renderInspector();
+      return;
+    }
+
+    if (state.selectedLibraryPieceId) {
+      if (Object.keys(state.placedPieces).length >= state.maxPieces) {
+        showToast(`已达上场人数上限（${state.maxPieces}人），可点击顶部切换 9 人模式`);
+        return;
+      }
+      const banned = getBannedTraitsOfPiece(state.selectedLibraryPieceId);
+      if (banned.length > 0) {
+        showToast('该棋子所属盟约已被禁用，无法从棋子库放置');
+        return;
+      }
+      state.placedPieces[key] = {
+        pieceId: state.selectedLibraryPieceId,
+        dir: 'right',
+        weaponId: '',
+        itemId: '',
+        rangeId: getPieceRanges(state.selectedLibraryPieceId)[0]?.id || 'default'
+      };
+      state.selectedCellKey = key;
+      renderBoard();
+      renderSynergies();
+      renderInspector();
+    }
+  }
+
+  // 渲染：右侧盟约状态（带透明底盟约图标）
+  function renderSynergies() {
+    const synergies = calculateSynergies();
+    const activeGroup = synergies.filter((s) => s.count > 0);
+    const inactiveGroup = synergies.filter((s) => s.count === 0);
+
+    el.synergyActiveList.innerHTML = '';
+    if (activeGroup.length === 0) {
+      el.synergyActiveList.innerHTML = '<div class="empty-state">场上暂无棋子，拖入棋子后将在此实时显示盟约等级与人数</div>';
+    } else {
+      activeGroup.forEach((s) => el.synergyActiveList.appendChild(createSynergyCard(s)));
+    }
+
+    if (inactiveGroup.length === 0) {
+      el.synergyInactiveWrap.classList.add('hidden');
+    } else {
+      el.synergyInactiveWrap.classList.remove('hidden');
+      el.inactiveSynergyLabel.textContent = `未上场盟约 (${inactiveGroup.length})`;
+      el.inactiveSynergyArrow.textContent = state.showInactiveSynergies ? '▴' : '▾';
+      el.synergyInactiveList.classList.toggle('hidden', !state.showInactiveSynergies);
+      el.synergyInactiveList.innerHTML = '';
+      inactiveGroup.forEach((s) => el.synergyInactiveList.appendChild(createSynergyCard(s)));
+    }
+  }
+
+  function createSynergyCard({ trait, tiers, count, activeTier, level }) {
+    const card = document.createElement('div');
+    card.className = 'synergy-card' + (activeTier ? ' active-tier' : '');
+    card.style.setProperty('--trait-color', trait.color);
+    card.style.setProperty('--trait-bg', trait.bg);
+
+    const levelText = activeTier ? `Lv.${level} ${activeTier.label}` : '未激活';
+    const tiersHtml = tiers
+      .map((t) => `<span class="tier-step ${count >= t.count ? 'reached' : ''}">${t.count}</span>`)
+      .join('<span>/</span>');
+
+    const iconHtml = trait.icon
+      ? `<img src="${trait.icon}" alt="${trait.name}" />`
+      : trait.short;
+
+    card.innerHTML = `
+      <div class="synergy-top">
+        <div class="synergy-left">
+          <span class="synergy-icon" style="color:${trait.color};background:${trait.bg}">${iconHtml}</span>
+          <span class="synergy-name">${trait.name}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:4px">
+          <button class="synergy-edit-btn" title="自定义该盟约的激活人数档位">✎</button>
+          <span class="synergy-level ${activeTier ? 'lit' : ''}">${levelText}</span>
+        </div>
+      </div>
+      <div class="synergy-bottom">
+        <span>人数：<strong>${count}</strong></span>
+        <div class="tier-steps">档位：${tiersHtml}</div>
+      </div>
+    `;
+
+    card.querySelector('.synergy-edit-btn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      const curStr = tiers.map((t) => t.count).join(',');
+      const input = prompt(`设置「${trait.name}」的激活档位人数（用逗号分隔，例如 2,4 或 1）：`, curStr);
+      if (input === null) return;
+      const nums = input
+        .split(/[,，\s]+/)
+        .map((s) => parseInt(s, 10))
+        .filter((n) => Number.isFinite(n) && n > 0)
+        .sort((a, b) => a - b);
+      const uniqueNums = [...new Set(nums)];
+      if (uniqueNums.length === 0) {
+        showToast('请输入有效的正整数档位');
+        return;
+      }
+      const labels = ['基础', '加强', '极强', '满级'];
+      state.customTiers[trait.id] = uniqueNums.map((n, i) => ({
+        level: i + 1,
+        count: n,
+        label: labels[i] || `${i + 1}阶`
+      }));
+      saveStorage(STORAGE_TIERS_KEY, state.customTiers);
+      renderSynergies();
+      showToast(`已更新「${trait.name}」档位为：${uniqueNums.join(' / ')}`);
+    });
+
+    card.addEventListener('mouseenter', () => {
+      state.hoveredTraitId = trait.id;
+      renderBoard();
+    });
+    card.addEventListener('mouseleave', () => {
+      if (state.hoveredTraitId === trait.id) {
+        state.hoveredTraitId = null;
+        renderBoard();
+      }
+    });
+
+    return card;
+  }
+
+  // 渲染：底部选中棋子详情栏
+  function renderInspector() {
+    const key = state.selectedCellKey;
+    const placed = key ? state.placedPieces[key] : null;
+
+    if (!placed) {
+      el.inspectorEmpty.classList.remove('hidden');
+      el.inspectorBody.classList.add('hidden');
+      return;
+    }
+
+    el.inspectorEmpty.classList.add('hidden');
+    el.inspectorBody.classList.remove('hidden');
+
+    const def = getPieceDef(placed.pieceId);
+    const [r, c] = key.split(',').map(Number);
+    const evalRes = evaluatePieceTraits(placed);
+    const bannedIds = getBannedTraitsOfPiece(placed.pieceId, evalRes.extra);
+
+    el.inspPieceName.textContent = def ? def.name : placed.pieceId;
+    el.inspPiecePos.textContent = `(${r + 1}, ${c + 1})`;
+
+    el.inspTraits.innerHTML =
+      evalRes.innate
+        .map((tId) => {
+          const t = CFG.traits[tId];
+          return `<span class="trait-pill" style="color:${t.color};background:${t.bg}">${t.name}</span>`;
+        })
+        .join('') +
+      (evalRes.extra
+        ? `<span class="trait-pill extra" style="color:${CFG.traits[evalRes.extra].color};background:${CFG.traits[evalRes.extra].bg}">${CFG.traits[evalRes.extra].name}(转职)</span>`
+        : '');
+
+    if (bannedIds.length > 0) {
+      const names = bannedIds.map((id) => CFG.traits[id]?.name || id).join('、');
+      el.inspBanWarning.textContent = `⚠ 所属盟约（${names}）已被禁用`;
+      el.inspBanWarning.classList.remove('hidden');
+    } else {
+      el.inspBanWarning.classList.add('hidden');
+    }
+
+    document.querySelectorAll('.dir-btn').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.dir === placed.dir);
+    });
+
+    // 攻击范围预设下拉
+    const ranges = getPieceRanges(placed.pieceId);
+    el.selectPieceRangePreset.innerHTML = '';
+    ranges.forEach((rg) => {
+      const opt = document.createElement('option');
+      opt.value = rg.id;
+      opt.textContent = `范围：${rg.name}`;
+      el.selectPieceRangePreset.appendChild(opt);
+    });
+    el.selectPieceRangePreset.value = placed.rangeId || ranges[0]?.id || 'default';
+
+    // 装备下拉刷新
+    populateEquipSelects();
+    el.selectWeapon.value = placed.weaponId || '';
+    el.selectTransferItem.value = placed.itemId || '';
+
+    el.transferStatus.textContent = evalRes.message;
+    el.transferStatus.className = 'transfer-status' + (evalRes.status === 'ok' ? ' ok' : evalRes.status === 'warn' ? ' warn' : '');
+  }
+
+  function populateEquipSelects() {
+    el.selectWeapon.innerHTML = '<option value="">-- 武器栏（空）--</option>';
+    el.selectTransferItem.innerHTML = '<option value="">-- 道具栏（空）--</option>';
+
+    state.equipmentList.forEach((eq) => {
+      if (eq.role === 'transferItem') {
+        const opt = document.createElement('option');
+        opt.value = eq.id;
+        opt.textContent = `${eq.name}（转职道具）`;
+        el.selectTransferItem.appendChild(opt);
+      } else {
+        const opt = document.createElement('option');
+        opt.value = eq.id;
+        const suffix = eq.role === 'weapon' && eq.targetTrait
+          ? `→${CFG.traits[eq.targetTrait]?.name || eq.targetTrait}`
+          : '普通';
+        opt.textContent = `${eq.name}（${suffix}）`;
+        el.selectWeapon.appendChild(opt);
+      }
+    });
+  }
+
+  // ==================== 攻击范围设置模式 ====================
+  function renderRangeEditor() {
+    const pieceId = state.rangeEditorPieceId || CFG.pieces[0]?.id;
+    const def = getPieceDef(pieceId);
+    if (!def) return;
+
+    const ranges = ensureEditablePieceRanges(pieceId);
+    let current = ranges.find((r) => r.id === state.rangeEditorPresetId);
+    if (!current) {
+      current = ranges[0];
+      state.rangeEditorPresetId = current.id;
+    }
+
+    el.rangeEditorMeta.textContent = `正在编辑：${def.name} · 共 ${ranges.length} 套攻击范围（点击或拖动格子绘制朝右 ▶ 时的范围）`;
+
+    // 预设标签
+    el.rangePresetTabs.innerHTML = '';
+    ranges.forEach((rg) => {
+      const btn = document.createElement('button');
+      btn.className = 'filter-tab' + (rg.id === current.id ? ' active' : '');
+      btn.textContent = rg.name;
+      btn.addEventListener('click', () => {
+        state.rangeEditorPresetId = rg.id;
+        renderRangeEditor();
+      });
+      el.rangePresetTabs.appendChild(btn);
+    });
+
+    // 快捷模板按钮
+    el.rangeTemplateBtns.innerHTML = '';
+    CFG.rangeTemplates.forEach((tpl) => {
+      const btn = document.createElement('button');
+      btn.className = 'btn btn-secondary btn-sm';
+      btn.textContent = tpl.name;
+      btn.addEventListener('click', () => {
+        current.cells = tpl.cells.map((p) => [...p]);
+        saveStorage(STORAGE_RANGES_KEY, state.customPieceRanges);
+        renderRangeEditor();
+        showToast(`已套用模板：${tpl.name}`);
+      });
+      el.rangeTemplateBtns.appendChild(btn);
+    });
+
+    // 9x9 相对网格（dr: -4..4, dc: -4..4）
+    const cellSet = new Set(current.cells.map(([dr, dc]) => `${dr},${dc}`));
+    const pieceImg = getPieceImage(pieceId);
+    el.rangeEditorGrid.innerHTML = '';
+
+    for (let dr = -4; dr <= 4; dr++) {
+      for (let dc = -4; dc <= 4; dc++) {
+        const k = `${dr},${dc}`;
+        const inRange = cellSet.has(k);
+        const isCenter = dr === 0 && dc === 0;
+        const cell = document.createElement('div');
+        cell.className = 'range-cell' + (inRange ? ' in-range' : '') + (isCenter ? ' center-cell' : '');
+
+        if (isCenter) {
+          cell.innerHTML = `
+            ${pieceImg ? `<img src="${pieceImg}" alt="" />` : ''}
+            <span class="range-center-arrow">▶</span>
+          `;
+        }
+
+        const applyToggle = (val) => {
+          const exists = current.cells.some(([r, c]) => r === dr && c === dc);
+          if (val && !exists) current.cells.push([dr, dc]);
+          else if (!val && exists) current.cells = current.cells.filter(([r, c]) => !(r === dr && c === dc));
+          saveStorage(STORAGE_RANGES_KEY, state.customPieceRanges);
+          renderRangeEditor();
+        };
+
+        cell.addEventListener('mousedown', (e) => {
+          if (e.button !== 0) return;
+          state.isPaintingRange = true;
+          state.rangePaintVal = !inRange;
+          applyToggle(state.rangePaintVal);
+        });
+
+        cell.addEventListener('mouseenter', () => {
+          if (state.isPaintingRange) {
+            applyToggle(state.rangePaintVal);
+          }
+        });
+
+        el.rangeEditorGrid.appendChild(cell);
+      }
+    }
+  }
+
+  // ==================== 装备 / 转职设置模式 ====================
+  function renderEquipEditor() {
+    el.equipEditorGrid.innerHTML = '';
+    const traitOptionsHtml = '<option value="">-- 无目标盟约 --</option>' +
+      Object.values(CFG.traits).map((t) => `<option value="${t.id}">${t.name}</option>`).join('');
+
+    state.equipmentList.forEach((eq) => {
+      const imgUrl = getEquipImage(eq.id);
+      const card = document.createElement('div');
+      card.className = 'equip-edit-card';
+      card.innerHTML = `
+        <div class="equip-edit-top">
+          <button class="equip-edit-img-btn" title="点击更换该装备图片">
+            <img src="${imgUrl}" alt="${eq.name}" />
+          </button>
+          <div class="equip-edit-fields">
+            <input type="text" class="search-input eq-name-input" value="${eq.name}" placeholder="装备名称" />
+            <select class="select-input eq-role-select">
+              <option value="weapon" ${eq.role === 'weapon' ? 'selected' : ''}>转职武器</option>
+              <option value="transferItem" ${eq.role === 'transferItem' ? 'selected' : ''}>转职道具</option>
+              <option value="normal" ${eq.role === 'normal' ? 'selected' : ''}>普通装备</option>
+            </select>
+          </div>
+        </div>
+        <select class="select-input eq-trait-select" ${eq.role !== 'weapon' ? 'disabled' : ''}>
+          ${traitOptionsHtml}
+        </select>
+      `;
+
+      const traitSel = card.querySelector('.eq-trait-select');
+      traitSel.value = eq.targetTrait || '';
+
+      card.querySelector('.equip-edit-img-btn').addEventListener('click', () => {
+        triggerImageUpload(`equip:${eq.id}`);
+      });
+
+      card.querySelector('.eq-name-input').addEventListener('change', (e) => {
+        eq.name = e.target.value.trim() || eq.id;
+        eq.short = eq.name.slice(0, 2);
+        saveStorage(STORAGE_EQUIP_KEY, state.equipmentList);
+        renderEquipLibrary();
+        renderBoard();
+        renderInspector();
+      });
+
+      card.querySelector('.eq-role-select').addEventListener('change', (e) => {
+        eq.role = e.target.value;
+        traitSel.disabled = eq.role !== 'weapon';
+        saveStorage(STORAGE_EQUIP_KEY, state.equipmentList);
+        renderEquipLibrary();
+        renderBoard();
+        renderSynergies();
+        renderInspector();
+      });
+
+      traitSel.addEventListener('change', (e) => {
+        eq.targetTrait = e.target.value;
+        saveStorage(STORAGE_EQUIP_KEY, state.equipmentList);
+        renderEquipLibrary();
+        renderBoard();
+        renderSynergies();
+        renderInspector();
+      });
+
+      el.equipEditorGrid.appendChild(card);
+    });
+  }
+
+  // 渲染：模板与已保存列表
+  function renderPresets() {
+    el.templateList.innerHTML = '';
+    el.quickBoardsList.innerHTML = '';
+
+    const allBoards = [
+      ...CFG.boardTemplates.map((t) => ({ ...t, builtin: true })),
+      ...state.savedBoards.map((b) => ({ ...b, builtin: false }))
+    ];
+
+    CFG.boardTemplates.forEach((tpl) => {
+      el.templateList.appendChild(createPresetRow(tpl.name, `${tpl.rows}×${tpl.cols} · 内置模板`, () => {
+        applyBoardTemplate(tpl, false);
+        showToast(`已载入模板：${tpl.name}`);
+      }));
+    });
+
+    el.savedBoardsList.innerHTML = '';
+    if (state.savedBoards.length === 0) {
+      el.savedBoardsList.innerHTML = '<div class="empty-state">暂无已保存的棋盘</div>';
+    } else {
+      state.savedBoards.forEach((b, idx) => {
+        el.savedBoardsList.appendChild(createPresetRow(b.name, `${b.rows}×${b.cols}`, () => {
+          applyBoardTemplate(b, false);
+          showToast(`已载入棋盘：${b.name}`);
+        }, () => {
+          state.savedBoards.splice(idx, 1);
+          saveStorage(STORAGE_BOARDS_KEY, state.savedBoards);
+          renderPresets();
+          showToast('已删除保存的棋盘');
+        }));
+      });
+    }
+
+    allBoards.forEach((b) => {
+      el.quickBoardsList.appendChild(createPresetRow(b.name, `${b.rows}×${b.cols}${b.builtin ? ' · 模板' : ' · 自定义'}`, () => {
+        applyBoardTemplate(b, false);
+        showToast(`已切换棋盘：${b.name}`);
+      }));
+    });
+
+    el.savedFormationsList.innerHTML = '';
+    if (state.savedFormations.length === 0) {
+      el.savedFormationsList.innerHTML = '<div class="empty-state">暂无已保存的阵容</div>';
+    } else {
+      state.savedFormations.forEach((f, idx) => {
+        const pieceCount = Object.keys(f.placedPieces || {}).length;
+        el.savedFormationsList.appendChild(createPresetRow(f.name, `${f.rows}×${f.cols} · ${pieceCount} 棋子`, () => {
+          state.rows = f.rows;
+          state.cols = f.cols;
+          state.grid = cloneGrid(f.grid);
+          state.placedPieces = JSON.parse(JSON.stringify(f.placedPieces || {}));
+          state.selectedCellKey = null;
+          el.inputRows.value = state.rows;
+          el.inputCols.value = state.cols;
+          renderAll();
+          showToast(`已载入阵容：${f.name}`);
+        }, () => {
+          state.savedFormations.splice(idx, 1);
+          saveStorage(STORAGE_FORMATIONS_KEY, state.savedFormations);
+          renderPresets();
+          showToast('已删除保存的阵容');
+        }));
+      });
+    }
+  }
+
+  function createPresetRow(name, meta, onLoad, onDelete) {
+    const row = document.createElement('div');
+    row.className = 'preset-item';
+    row.innerHTML = `
+      <div class="preset-item-info">
+        <div class="preset-item-name">${name}</div>
+        <div class="preset-item-meta">${meta}</div>
+      </div>
+    `;
+    row.querySelector('.preset-item-info').addEventListener('click', onLoad);
+    if (onDelete) {
+      const del = document.createElement('button');
+      del.className = 'preset-del-btn';
+      del.textContent = '✕';
+      del.title = '删除';
+      del.addEventListener('click', (e) => { e.stopPropagation(); onDelete(); });
+      row.appendChild(del);
+    }
+    return row;
+  }
+
+  function renderAll() {
+    renderLibraryFiltersAndBans();
+    renderPieceLibrary();
+    renderEquipLibrary();
+    renderBoard();
+    renderSynergies();
+    renderInspector();
+    renderPresets();
+  }
+
+  function triggerImageUpload(targetKey) {
+    state.pendingImageTarget = targetKey;
+    el.fileImageInput.click();
+  }
+
+  // 三栏尺寸与收起
+  function applyLayout() {
+    const l = state.layout;
+    el.panelLeft.style.width = `${l.leftWidth}px`;
+    el.panelRight.style.width = `${l.rightWidth}px`;
+    el.bottomInspector.style.height = `${l.bottomHeight}px`;
+
+    el.panelLeft.classList.toggle('collapsed', l.leftCollapsed);
+    el.panelRight.classList.toggle('collapsed', l.rightCollapsed);
+    el.bottomInspector.classList.toggle('collapsed', l.bottomCollapsed);
+    el.bottomDock.classList.toggle('is-collapsed', l.bottomCollapsed);
+    el.topStageDock.classList.toggle('collapsed', Boolean(l.topCollapsed));
+    el.btnToggleTopBar.textContent = l.topCollapsed ? '▼' : '▲';
+
+    // 底部详情栏与范围/装备视图自动避让左、右悬浮面板
+    const leftGap = l.leftCollapsed ? 18 : l.leftWidth + 18;
+    const rightGap = l.rightCollapsed ? 18 : l.rightWidth + 18;
+    el.bottomDock.style.left = `${leftGap}px`;
+    el.bottomDock.style.right = `${rightGap}px`;
+    el.stageRangeView.style.paddingLeft = `${leftGap}px`;
+    el.stageRangeView.style.paddingRight = `${rightGap}px`;
+    el.stageEquipView.style.paddingLeft = `${leftGap}px`;
+    el.stageEquipView.style.paddingRight = `${rightGap}px`;
+
+    el.resizerLeft.classList.toggle('collapsed-resizer', l.leftCollapsed);
+    el.resizerRight.classList.toggle('collapsed-resizer', l.rightCollapsed);
+    el.resizerBottom.classList.toggle('collapsed-resizer', l.bottomCollapsed);
+
+    el.btnToggleLeft.textContent = l.leftCollapsed ? '▶' : '◀';
+    el.btnToggleRight.textContent = l.rightCollapsed ? '◀' : '▶';
+    el.btnToggleBottom.textContent = l.bottomCollapsed ? '▲' : '▼';
+
+    el.chkAutoExpandBottom.checked = Boolean(l.autoExpandBottom);
+    const allCollapsed = l.leftCollapsed && l.rightCollapsed && l.bottomCollapsed;
+    el.btnFocusBoard.textContent = allCollapsed ? '恢复面板' : '简洁棋盘';
+  }
+
+  function setupPanelResizers() {
+    let activeDrag = null;
+    function startDrag(type, e) {
+      if (e.target.closest('.collapse-handle')) return;
+      if ((type === 'left' && state.layout.leftCollapsed) || (type === 'right' && state.layout.rightCollapsed) || (type === 'bottom' && state.layout.bottomCollapsed)) return;
+      e.preventDefault();
+      activeDrag = {
+        type, startX: e.clientX, startY: e.clientY,
+        startVal: type === 'left' ? state.layout.leftWidth : type === 'right' ? state.layout.rightWidth : state.layout.bottomHeight
+      };
+      document.body.style.userSelect = 'none';
+      document.body.classList.add('is-resizing');
+      if (type === 'left') el.resizerLeft.classList.add('dragging');
+      if (type === 'right') el.resizerRight.classList.add('dragging');
+      if (type === 'bottom') el.resizerBottom.classList.add('dragging');
+    }
+
+    el.resizerLeft.addEventListener('mousedown', (e) => startDrag('left', e));
+    el.resizerRight.addEventListener('mousedown', (e) => startDrag('right', e));
+    el.resizerBottom.addEventListener('mousedown', (e) => startDrag('bottom', e));
+
+    window.addEventListener('mousemove', (e) => {
+      if (!activeDrag) return;
+      if (activeDrag.type === 'left') state.layout.leftWidth = Math.max(160, Math.min(680, activeDrag.startVal + (e.clientX - activeDrag.startX)));
+      else if (activeDrag.type === 'right') state.layout.rightWidth = Math.max(160, Math.min(640, activeDrag.startVal - (e.clientX - activeDrag.startX)));
+      else state.layout.bottomHeight = Math.max(84, Math.min(420, activeDrag.startVal - (e.clientY - activeDrag.startY)));
+      applyLayout();
+    });
+
+    window.addEventListener('mouseup', () => {
+      if (!activeDrag) return;
+      activeDrag = null;
+      document.body.style.userSelect = '';
+      document.body.classList.remove('is-resizing');
+      el.resizerLeft.classList.remove('dragging');
+      el.resizerRight.classList.remove('dragging');
+      el.resizerBottom.classList.remove('dragging');
+      saveStorage(STORAGE_LAYOUT_KEY, state.layout);
+    });
+
+    el.btnToggleLeft.addEventListener('click', (e) => { e.stopPropagation(); state.layout.leftCollapsed = !state.layout.leftCollapsed; saveStorage(STORAGE_LAYOUT_KEY, state.layout); applyLayout(); });
+    el.btnToggleRight.addEventListener('click', (e) => { e.stopPropagation(); state.layout.rightCollapsed = !state.layout.rightCollapsed; saveStorage(STORAGE_LAYOUT_KEY, state.layout); applyLayout(); });
+    el.btnToggleBottom.addEventListener('click', (e) => { e.stopPropagation(); state.layout.bottomCollapsed = !state.layout.bottomCollapsed; saveStorage(STORAGE_LAYOUT_KEY, state.layout); applyLayout(); });
+    el.btnToggleTopBar.addEventListener('click', (e) => { e.stopPropagation(); state.layout.topCollapsed = !state.layout.topCollapsed; saveStorage(STORAGE_LAYOUT_KEY, state.layout); applyLayout(); });
+
+    el.btnFocusBoard.addEventListener('click', () => {
+      const allCollapsed = state.layout.leftCollapsed && state.layout.rightCollapsed && state.layout.bottomCollapsed && state.layout.topCollapsed;
+      state.layout.leftCollapsed = !allCollapsed;
+      state.layout.rightCollapsed = !allCollapsed;
+      state.layout.bottomCollapsed = !allCollapsed;
+      state.layout.topCollapsed = !allCollapsed;
+      saveStorage(STORAGE_LAYOUT_KEY, state.layout);
+      applyLayout();
+    });
+
+    el.chkAutoExpandBottom.addEventListener('change', () => {
+      state.layout.autoExpandBottom = el.chkAutoExpandBottom.checked;
+      saveStorage(STORAGE_LAYOUT_KEY, state.layout);
+    });
+  }
+
+  function bindEvents() {
+    window.addEventListener('mouseup', () => {
+      state.isPainting = false;
+      state.isPaintingRange = false;
+    });
+
+    el.btnModeEdit.addEventListener('click', () => setMode('edit'));
+    el.btnModeDeploy.addEventListener('click', () => setMode('deploy'));
+    el.btnModeRange.addEventListener('click', () => setMode('range'));
+    el.btnModeEquip.addEventListener('click', () => setMode('equip'));
+
+    el.tabLibPieces.addEventListener('click', () => setLeftLibTab('pieces'));
+    el.tabLibEquip.addEventListener('click', () => setLeftLibTab('equip'));
+
+    el.inputPieceSearch.addEventListener('input', (e) => {
+      state.pieceSearch = e.target.value;
+      renderPieceLibrary();
+    });
+
+    el.btnFilterAll.addEventListener('click', () => {
+      state.libraryFilter = 'all';
+      renderLibraryFiltersAndBans();
+      renderPieceLibrary();
+    });
+
+    el.btnFilterFav.addEventListener('click', () => {
+      state.libraryFilter = 'fav';
+      renderLibraryFiltersAndBans();
+      renderPieceLibrary();
+    });
+
+    el.selectTraitFilter.addEventListener('change', (e) => {
+      state.libraryFilter = e.target.value || 'all';
+      renderLibraryFiltersAndBans();
+      renderPieceLibrary();
+    });
+
+    el.btnToggleBanBox.addEventListener('click', () => {
+      state.banBoxOpen = !state.banBoxOpen;
+      renderLibraryFiltersAndBans();
+    });
+
+    el.btnEnableAllTraits.addEventListener('click', () => {
+      state.bannedTraits = [];
+      saveStorage(STORAGE_BANNED_KEY, state.bannedTraits);
+      renderLibraryFiltersAndBans();
+      renderPieceLibrary();
+      renderBoard();
+      renderInspector();
+      showToast('已启用全部盟约');
+    });
+
+    el.btnDisableAllTraits.addEventListener('click', () => {
+      const allIds = Object.keys(CFG.traits);
+      state.bannedTraits = [...allIds];
+      saveStorage(STORAGE_BANNED_KEY, state.bannedTraits);
+      checkPlacedBannedNotice(allIds);
+      renderLibraryFiltersAndBans();
+      renderPieceLibrary();
+      renderBoard();
+      renderInspector();
+    });
+
+    el.chkShowAllRanges.addEventListener('change', () => {
+      state.showAllRanges = el.chkShowAllRanges.checked;
+      renderBoard();
+    });
+
+    // 8人 / 9人 模式切换
+    function setMaxPieces(cap) {
+      state.maxPieces = cap;
+      el.btnCap8.classList.toggle('active', cap === 8);
+      el.btnCap9.classList.toggle('active', cap === 9);
+      state.layout.maxPieces = cap;
+      saveStorage(STORAGE_LAYOUT_KEY, state.layout);
+      renderBoard();
+      showToast(`已切换为 ${cap} 人上限模式`);
+    }
+    el.btnCap8.addEventListener('click', () => setMaxPieces(8));
+    el.btnCap9.addEventListener('click', () => setMaxPieces(9));
+
+    // 棋盘滚轮缩放 + 右键/中键拖动平移 + 重置视角
+    el.boardViewport.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const delta = e.deltaY < 0 ? 0.08 : -0.08;
+      state.boardZoom = Math.max(0.5, Math.min(1.8, Number((state.boardZoom + delta).toFixed(2))));
+      applyBoardTransform();
+    }, { passive: false });
+
+    let isPanningBoard = false;
+    let panStartX = 0, panStartY = 0, panOrigX = 0, panOrigY = 0;
+
+    el.boardViewport.addEventListener('contextmenu', (e) => e.preventDefault());
+    el.boardViewport.addEventListener('mousedown', (e) => {
+      const isRightOrMid = e.button === 2 || e.button === 1;
+      const isLeftOnEmptyBg = e.button === 0 && !e.target.closest('.board-cell');
+      if (isRightOrMid || isLeftOnEmptyBg) {
+        e.preventDefault();
+        isPanningBoard = true;
+        panStartX = e.clientX;
+        panStartY = e.clientY;
+        panOrigX = state.boardPanX;
+        panOrigY = state.boardPanY;
+        el.boardViewport.classList.add('panning');
+      }
+    });
+
+    // 垃圾桶拖放删除棋子
+    el.trashDropZone.addEventListener('dragover', (e) => {
+      if (!state.dragPayload || state.dragPayload.type !== 'board') return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      el.trashDropZone.classList.add('trash-over');
+    });
+    el.trashDropZone.addEventListener('dragleave', () => {
+      el.trashDropZone.classList.remove('trash-over');
+    });
+    el.trashDropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      el.trashDropZone.classList.remove('trash-ready', 'trash-over');
+      if (!state.dragPayload || state.dragPayload.type !== 'board') return;
+      const fromKey = state.dragPayload.fromKey;
+      state.dragPayload = null;
+      if (state.placedPieces[fromKey]) {
+        const name = getPieceDef(state.placedPieces[fromKey].pieceId)?.name || '棋子';
+        delete state.placedPieces[fromKey];
+        if (state.selectedCellKey === fromKey) state.selectedCellKey = null;
+        renderBoard();
+        renderSynergies();
+        renderInspector();
+        showToast(`已移除 ${name}`);
+      }
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!isPanningBoard) return;
+      state.boardPanX = panOrigX + (e.clientX - panStartX);
+      state.boardPanY = panOrigY + (e.clientY - panStartY);
+      applyBoardTransform();
+    });
+    window.addEventListener('mouseup', () => {
+      if (isPanningBoard) {
+        isPanningBoard = false;
+        el.boardViewport.classList.remove('panning');
+      }
+    });
+
+    el.btnResetView.addEventListener('click', () => {
+      state.boardZoom = 1;
+      state.boardPanX = 0;
+      state.boardPanY = 0;
+      applyBoardTransform();
+    });
+
+    el.btnApplySize.addEventListener('click', () => resizeBoard(el.inputRows.value, el.inputCols.value));
+
+    document.querySelectorAll('.brush-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.brush = btn.dataset.brush;
+        document.querySelectorAll('.brush-btn').forEach((b) => b.classList.toggle('active', b === btn));
+      });
+    });
+
+    el.btnFillAll.addEventListener('click', () => { state.grid = state.grid.map((r) => r.map(() => 1)); renderBoard(); });
+    el.btnClearAllCells.addEventListener('click', () => { state.grid = state.grid.map((r) => r.map(() => 0)); pruneInvalidPieces(); renderAll(); });
+    el.btnClearPieces.addEventListener('click', () => { state.placedPieces = {}; state.selectedCellKey = null; renderBoard(); renderSynergies(); renderInspector(); showToast('已清空场上所有棋子'); });
+
+    el.btnToggleInactiveSynergies.addEventListener('click', () => { state.showInactiveSynergies = !state.showInactiveSynergies; renderSynergies(); });
+
+    // 朝向与攻击范围预设切换
+    document.querySelectorAll('.dir-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (!state.selectedCellKey || !state.placedPieces[state.selectedCellKey]) return;
+        state.placedPieces[state.selectedCellKey].dir = btn.dataset.dir;
+        renderBoard();
+        renderInspector();
+      });
+    });
+
+    el.selectPieceRangePreset.addEventListener('change', () => {
+      if (!state.selectedCellKey || !state.placedPieces[state.selectedCellKey]) return;
+      state.placedPieces[state.selectedCellKey].rangeId = el.selectPieceRangePreset.value;
+      renderBoard();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+      if (!state.selectedCellKey || !state.placedPieces[state.selectedCellKey]) return;
+      if (e.key === 'r' || e.key === 'R') {
+        const order = ['up', 'right', 'down', 'left'];
+        const cur = state.placedPieces[state.selectedCellKey].dir;
+        state.placedPieces[state.selectedCellKey].dir = order[(order.indexOf(cur) + 1) % 4];
+        renderBoard();
+        renderInspector();
+      } else if (e.key === 'Delete' || e.key === 'Backspace') {
+        delete state.placedPieces[state.selectedCellKey];
+        state.selectedCellKey = null;
+        renderBoard();
+        renderSynergies();
+        renderInspector();
+      }
+    });
+
+    el.btnRemovePiece.addEventListener('click', () => {
+      if (!state.selectedCellKey) return;
+      delete state.placedPieces[state.selectedCellKey];
+      state.selectedCellKey = null;
+      renderBoard();
+      renderSynergies();
+      renderInspector();
+    });
+
+    el.selectWeapon.addEventListener('change', () => {
+      if (!state.selectedCellKey || !state.placedPieces[state.selectedCellKey]) return;
+      state.placedPieces[state.selectedCellKey].weaponId = el.selectWeapon.value;
+      renderBoard();
+      renderSynergies();
+      renderInspector();
+    });
+
+    el.selectTransferItem.addEventListener('change', () => {
+      if (!state.selectedCellKey || !state.placedPieces[state.selectedCellKey]) return;
+      state.placedPieces[state.selectedCellKey].itemId = el.selectTransferItem.value;
+      renderBoard();
+      renderSynergies();
+      renderInspector();
+    });
+
+    // 图片上传（棋子 / 装备）
+    el.btnUploadPieceImg.addEventListener('click', () => {
+      const placed = state.placedPieces[state.selectedCellKey];
+      if (placed) triggerImageUpload(`piece:${placed.pieceId}`);
+    });
+    el.btnResetPieceImg.addEventListener('click', () => {
+      const placed = state.placedPieces[state.selectedCellKey];
+      if (!placed) return;
+      delete state.customImages[`piece:${placed.pieceId}`];
+      saveStorage(STORAGE_IMAGES_KEY, state.customImages);
+      renderPieceLibrary();
+      renderBoard();
+      showToast('已重置该棋子图片');
+    });
+
+    el.btnRangeUploadPieceImg.addEventListener('click', () => {
+      if (state.rangeEditorPieceId) triggerImageUpload(`piece:${state.rangeEditorPieceId}`);
+    });
+    el.btnRangeResetPieceImg.addEventListener('click', () => {
+      if (!state.rangeEditorPieceId) return;
+      delete state.customImages[`piece:${state.rangeEditorPieceId}`];
+      saveStorage(STORAGE_IMAGES_KEY, state.customImages);
+      renderPieceLibrary();
+      renderRangeEditor();
+      showToast('已重置该棋子图片');
+    });
+
+    el.fileImageInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file || !state.pendingImageTarget) return;
+      compressImageFile(file, (dataUrl) => {
+        state.customImages[state.pendingImageTarget] = dataUrl;
+        saveStorage(STORAGE_IMAGES_KEY, state.customImages);
+        state.pendingImageTarget = null;
+        renderPieceLibrary();
+        renderEquipLibrary();
+        renderBoard();
+        if (state.mode === 'range') renderRangeEditor();
+        if (state.mode === 'equip') renderEquipEditor();
+        showToast('图片已更新');
+      });
+      e.target.value = '';
+    });
+
+    // 攻击范围预设管理按钮
+    el.btnAddRangePreset.addEventListener('click', () => {
+      const ranges = ensureEditablePieceRanges(state.rangeEditorPieceId);
+      const name = prompt('请输入新攻击范围的名称（例如：技能1 / 模组）：', `范围 ${ranges.length + 1}`);
+      if (!name || !name.trim()) return;
+      const newId = 'rng_' + Date.now();
+      ranges.push({ id: newId, name: name.trim(), cells: [[0, 0], [0, 1]] });
+      state.rangeEditorPresetId = newId;
+      saveStorage(STORAGE_RANGES_KEY, state.customPieceRanges);
+      renderRangeEditor();
+      showToast(`已新增范围：${name.trim()}`);
+    });
+
+    el.btnRenameRangePreset.addEventListener('click', () => {
+      const ranges = ensureEditablePieceRanges(state.rangeEditorPieceId);
+      const cur = ranges.find((r) => r.id === state.rangeEditorPresetId);
+      if (!cur) return;
+      const name = prompt('请输入新的范围名称：', cur.name);
+      if (!name || !name.trim()) return;
+      cur.name = name.trim();
+      saveStorage(STORAGE_RANGES_KEY, state.customPieceRanges);
+      renderRangeEditor();
+    });
+
+    el.btnDeleteRangePreset.addEventListener('click', () => {
+      const ranges = ensureEditablePieceRanges(state.rangeEditorPieceId);
+      if (ranges.length <= 1) {
+        showToast('至少保留一套攻击范围');
+        return;
+      }
+      state.customPieceRanges[state.rangeEditorPieceId] = ranges.filter((r) => r.id !== state.rangeEditorPresetId);
+      state.rangeEditorPresetId = state.customPieceRanges[state.rangeEditorPieceId][0].id;
+      saveStorage(STORAGE_RANGES_KEY, state.customPieceRanges);
+      renderRangeEditor();
+      showToast('已删除该套范围');
+    });
+
+    el.btnClearRangeGrid.addEventListener('click', () => {
+      const ranges = ensureEditablePieceRanges(state.rangeEditorPieceId);
+      const cur = ranges.find((r) => r.id === state.rangeEditorPresetId);
+      if (!cur) return;
+      cur.cells = [];
+      saveStorage(STORAGE_RANGES_KEY, state.customPieceRanges);
+      renderRangeEditor();
+    });
+
+    // 新增自定义装备
+    el.btnAddCustomEquip.addEventListener('click', () => {
+      const name = prompt('请输入新装备名称：', `自定义装备 ${state.equipmentList.length + 1}`);
+      if (!name || !name.trim()) return;
+      state.equipmentList.push({
+        id: 'eq_custom_' + Date.now(),
+        name: name.trim(),
+        short: name.trim().slice(0, 2),
+        role: 'weapon',
+        targetTrait: Object.keys(CFG.traits)[0] || '',
+        image: state.equipmentList[0]?.image || ''
+      });
+      saveStorage(STORAGE_EQUIP_KEY, state.equipmentList);
+      renderEquipEditor();
+      renderEquipLibrary();
+      showToast('已新增装备');
+    });
+
+    // 左侧保存子标签
+    el.tabSavedFormations.addEventListener('click', () => {
+      el.tabSavedFormations.classList.add('active');
+      el.tabQuickBoards.classList.remove('active');
+      el.savedFormationsList.classList.remove('hidden');
+      el.quickBoardsList.classList.add('hidden');
+    });
+    el.tabQuickBoards.addEventListener('click', () => {
+      el.tabQuickBoards.classList.add('active');
+      el.tabSavedFormations.classList.remove('active');
+      el.quickBoardsList.classList.remove('hidden');
+      el.savedFormationsList.classList.add('hidden');
+    });
+
+    // 保存棋盘 / 阵容 / 导出 / 导入
+    el.btnSaveBoard.addEventListener('click', () => {
+      const name = prompt('请输入棋盘名称：', `自定义棋盘 ${state.rows}×${state.cols}`);
+      if (!name || !name.trim()) return;
+      state.savedBoards.unshift({
+        id: 'board_' + Date.now(), name: name.trim(),
+        rows: state.rows, cols: state.cols, grid: cloneGrid(state.grid)
+      });
+      saveStorage(STORAGE_BOARDS_KEY, state.savedBoards);
+      renderPresets();
+      showToast(`已保存棋盘：${name.trim()}`);
+    });
+
+    el.btnSaveFormation.addEventListener('click', () => {
+      const name = prompt('请输入阵容名称：', `阵容 ${new Date().toLocaleTimeString('zh-CN', { hour12: false })}`);
+      if (!name || !name.trim()) return;
+      state.savedFormations.unshift({
+        id: 'form_' + Date.now(), name: name.trim(),
+        rows: state.rows, cols: state.cols, grid: cloneGrid(state.grid),
+        placedPieces: JSON.parse(JSON.stringify(state.placedPieces))
+      });
+      saveStorage(STORAGE_FORMATIONS_KEY, state.savedFormations);
+      renderPresets();
+      showToast(`已保存阵容：${name.trim()}`);
+    });
+
+    el.btnExportJson.addEventListener('click', () => {
+      const payload = {
+        version: 4, exportedAt: new Date().toISOString(),
+        rows: state.rows, cols: state.cols, grid: state.grid,
+        placedPieces: state.placedPieces,
+        customPieceRanges: state.customPieceRanges,
+        equipmentList: state.equipmentList,
+        customTiers: state.customTiers
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `board-formation-${state.rows}x${state.cols}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('已导出 JSON 文件');
+    });
+
+    el.btnImportJson.addEventListener('click', () => el.fileImportInput.click());
+    el.fileImportInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          if (!Array.isArray(data.grid) || !data.rows || !data.cols) throw new Error();
+          state.rows = data.rows;
+          state.cols = data.cols;
+          state.grid = data.grid;
+          state.placedPieces = data.placedPieces || {};
+          if (data.customPieceRanges) {
+            state.customPieceRanges = data.customPieceRanges;
+            saveStorage(STORAGE_RANGES_KEY, state.customPieceRanges);
+          }
+          if (Array.isArray(data.equipmentList) && data.equipmentList.length > 0) {
+            state.equipmentList = data.equipmentList;
+            saveStorage(STORAGE_EQUIP_KEY, state.equipmentList);
+          }
+          if (data.customTiers) {
+            state.customTiers = data.customTiers;
+            saveStorage(STORAGE_TIERS_KEY, state.customTiers);
+          }
+          state.selectedCellKey = null;
+          el.inputRows.value = state.rows;
+          el.inputCols.value = state.cols;
+          pruneInvalidPieces();
+          renderAll();
+          showToast('导入成功');
+        } catch {
+          showToast('JSON 格式无效，导入失败');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+  }
+
+  function init() {
+    state.savedBoards = loadStorage(STORAGE_BOARDS_KEY, []);
+    state.savedFormations = loadStorage(STORAGE_FORMATIONS_KEY, []);
+    state.favoritePieceIds = loadStorage(STORAGE_FAVS_KEY, []);
+    state.bannedTraits = loadStorage(STORAGE_BANNED_KEY, []);
+    state.customImages = loadStorage(STORAGE_IMAGES_KEY, {});
+    state.customPieceRanges = loadStorage(STORAGE_RANGES_KEY, {});
+    state.customTiers = loadStorage(STORAGE_TIERS_KEY, {});
+
+    const savedEquip = loadStorage(STORAGE_EQUIP_KEY, null);
+    state.equipmentList = (Array.isArray(savedEquip) && savedEquip.length > 0)
+      ? savedEquip
+      : JSON.parse(JSON.stringify(CFG.equipment || []));
+
+    const savedLayout = loadStorage(STORAGE_LAYOUT_KEY, null);
+    if (savedLayout) {
+      state.layout = { ...state.layout, ...savedLayout };
+      if (savedLayout.maxPieces === 8 || savedLayout.maxPieces === 9) {
+        state.maxPieces = savedLayout.maxPieces;
+      }
+    }
+    el.btnCap8.classList.toggle('active', state.maxPieces === 8);
+    el.btnCap9.classList.toggle('active', state.maxPieces === 9);
+
+    bindEvents();
+    setupPanelResizers();
+    applyLayout();
+    applyBoardTemplate(CFG.boardTemplates[0], true);
+    setMode('deploy');
+  }
+
+  init();
+})();
