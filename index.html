@@ -27,6 +27,7 @@
         <button id="btnSaveBoard" class="btn btn-secondary" title="保存当前棋盘尺寸与可放置格子">保存棋盘</button>
         <button id="btnSaveFormation" class="btn btn-primary" title="保存当前棋盘及已布置的棋子与装备">保存阵容</button>
         <button id="btnExportJson" class="btn btn-ghost" title="导出当前棋盘、阵容与自定义配置为 JSON">导出</button>
+        <button id="btnExportDataJs" class="btn btn-secondary" title="将当前调整好的装备、盟约档位、攻击范围导出为 data.js，覆盖项目文件并推送 GitHub 即可同步给所有人">导出 data.js</button>
         <button id="btnImportJson" class="btn btn-ghost" title="从 JSON 导入">导入</button>
         <input id="fileImportInput" type="file" accept=".json" hidden />
         <input id="fileImageInput" type="file" accept="image/*" hidden />
@@ -57,6 +58,8 @@
               <input id="chkAutoExpandBottom" type="checkbox" checked />
               <span>自动展开底栏</span>
             </label>
+            <button id="btnNextMap" class="btn btn-secondary btn-sm" title="切换下一张战场地图（快捷键 T）">切换地图 (T)</button>
+            <button id="btnToggleRefMap" class="btn btn-secondary btn-sm" title="打开/关闭可拖动的战场原图参考小窗">🗺 原图参考</button>
             <button id="btnResetView" class="btn btn-ghost btn-sm" title="重置棋盘缩放与居中位置">重置视角</button>
             <button id="btnClearPieces" class="btn btn-ghost btn-sm">清空棋子</button>
             <div id="trashDropZone" class="trash-drop-zone" title="将场上棋子拖到此处即可删除">🗑️</div>
@@ -66,6 +69,23 @@
 
         <div id="boardViewport" class="board-viewport" title="滚轮缩放，按住空白处左键或任意处右键拖动平移棋盘">
           <div id="boardGrid" class="board-grid" role="grid" aria-label="策略棋盘"></div>
+        </div>
+
+        <!-- 悬浮画中画：战场原图参考小窗 -->
+        <div id="refPipWindow" class="ref-pip-window hidden">
+          <div id="refPipHeader" class="ref-pip-header" title="按住拖动窗口位置">
+            <span class="ref-pip-title">🗺 原图参考</span>
+            <div class="ref-pip-controls">
+              <input id="refPipOpacity" type="range" min="35" max="100" value="95" title="调整透明度" />
+              <button id="btnImportRefImg" class="btn btn-ghost btn-sm" title="导入本地参考图（打开此窗时也可 Ctrl+V 粘贴截图）">导入图片</button>
+              <button id="btnCloseRefPip" class="preset-del-btn" title="关闭">✕</button>
+            </div>
+          </div>
+          <div class="ref-pip-body">
+            <img id="refPipImg" class="ref-pip-img hidden" alt="战场原图参考" />
+            <div id="refPipEmpty" class="ref-pip-empty">当前棋盘暂无原图，点击上方「导入图片」或直接 Ctrl+V 粘贴截图</div>
+          </div>
+          <input id="fileRefImgInput" type="file" accept="image/*" hidden />
         </div>
       </section>
 
@@ -140,15 +160,30 @@
             <button id="btnApplySize" class="btn btn-primary btn-sm">应用尺寸</button>
           </div>
 
-          <h2 class="panel-title">格子画笔（点击或拖动）</h2>
-          <div class="brush-group">
-            <button id="brushToggle" class="brush-btn active" data-brush="toggle">反转状态</button>
-            <button id="brushEnable" class="brush-btn" data-brush="enable">设为可放置</button>
-            <button id="brushDisable" class="brush-btn" data-brush="disable">设为不可放置</button>
+          <h2 class="panel-title">地形画笔（点击或拖动）</h2>
+          <div class="brush-group brush-5">
+            <button class="brush-btn active" data-brush="1">地面</button>
+            <button class="brush-btn" data-brush="2">高台</button>
+            <button class="brush-btn" data-brush="3">蓝门</button>
+            <button class="brush-btn" data-brush="4">红门</button>
+            <button class="brush-btn" data-brush="0">不可部署</button>
+            <button class="brush-btn brush-originium" data-brush="5">源石地板</button>
+            <button class="brush-btn brush-speed" data-brush="6">加速地板</button>
+            <button class="brush-btn brush-swamp" data-brush="7">沼泽地板</button>
+            <button class="brush-btn brush-stealth" data-brush="8">隐匿地板</button>
+            <button class="brush-btn" data-brush="dir_deploy" title="方向加速（可部署），重复点同一格可旋转方向">方向加速(可)</button>
+            <button class="brush-btn" data-brush="dir_block" title="方向加速（不可部署），重复点同一格可旋转方向">方向加速(禁)</button>
+          </div>
+          <div id="brushDirRow" class="brush-dir-row hidden">
+            <span class="hint-text">箭头方向：</span>
+            <button class="brush-dir-btn active" data-bdir="0">→</button>
+            <button class="brush-dir-btn" data-bdir="1">↓</button>
+            <button class="brush-dir-btn" data-bdir="2">←</button>
+            <button class="brush-dir-btn" data-bdir="3">↑</button>
           </div>
           <div class="quick-actions">
-            <button id="btnFillAll" class="btn btn-secondary btn-sm">全部可放置</button>
-            <button id="btnClearAllCells" class="btn btn-secondary btn-sm">全部禁用</button>
+            <button id="btnFillAll" class="btn btn-secondary btn-sm">全部地面</button>
+            <button id="btnClearAllCells" class="btn btn-secondary btn-sm">全部不可部署</button>
           </div>
 
           <h2 class="panel-title">内置棋盘模板</h2>

@@ -12,7 +12,8 @@
 
   const state = {
     mode: 'deploy', // 'edit' | 'deploy' | 'range' | 'equip'
-    brush: 'toggle',
+    brush: '1', // '0'..'8', 'dir_deploy', 'dir_block'
+    brushDir: 0, // 0=右, 1=下, 2=左, 3=上
     isPainting: false,
     rows: 6,
     cols: 6,
@@ -43,6 +44,8 @@
     boardZoom: 1,
     boardPanX: 0,
     boardPanY: 0,
+    currentRefImage: '',
+    currentTemplateIdx: 0,
 
     // 攻击范围编辑器状态
     rangeEditorPieceId: CFG.pieces[0]?.id || null,
@@ -84,6 +87,7 @@
     btnSaveBoard: $('btnSaveBoard'),
     btnSaveFormation: $('btnSaveFormation'),
     btnExportJson: $('btnExportJson'),
+    btnExportDataJs: $('btnExportDataJs'),
     btnImportJson: $('btnImportJson'),
     fileImportInput: $('fileImportInput'),
     fileImageInput: $('fileImageInput'),
@@ -108,6 +112,7 @@
     btnApplySize: $('btnApplySize'),
     btnFillAll: $('btnFillAll'),
     btnClearAllCells: $('btnClearAllCells'),
+    brushDirRow: $('brushDirRow'),
     templateList: $('templateList'),
     savedBoardsList: $('savedBoardsList'),
 
@@ -139,6 +144,8 @@
     boardMetaText: $('boardMetaText'),
     btnCap8: $('btnCap8'),
     btnCap9: $('btnCap9'),
+    btnNextMap: $('btnNextMap'),
+    btnToggleRefMap: $('btnToggleRefMap'),
     btnResetView: $('btnResetView'),
     btnClearPieces: $('btnClearPieces'),
     trashDropZone: $('trashDropZone'),
@@ -146,6 +153,15 @@
     btnToggleTopBar: $('btnToggleTopBar'),
     boardViewport: $('boardViewport'),
     boardGrid: $('boardGrid'),
+
+    refPipWindow: $('refPipWindow'),
+    refPipHeader: $('refPipHeader'),
+    refPipOpacity: $('refPipOpacity'),
+    btnImportRefImg: $('btnImportRefImg'),
+    btnCloseRefPip: $('btnCloseRefPip'),
+    refPipImg: $('refPipImg'),
+    refPipEmpty: $('refPipEmpty'),
+    fileRefImgInput: $('fileRefImgInput'),
 
     rangeEditorMeta: $('rangeEditorMeta'),
     btnRangeUploadPieceImg: $('btnRangeUploadPieceImg'),
@@ -391,12 +407,28 @@
   }
 
   // 棋盘操作
+  function updateRefPipImage(src) {
+    state.currentRefImage = src || '';
+    if (state.currentRefImage) {
+      el.refPipImg.src = state.currentRefImage;
+      el.refPipImg.classList.remove('hidden');
+      el.refPipEmpty.classList.add('hidden');
+    } else {
+      el.refPipImg.removeAttribute('src');
+      el.refPipImg.classList.add('hidden');
+      el.refPipEmpty.classList.remove('hidden');
+    }
+  }
+
   function applyBoardTemplate(tpl, clearPieces = false) {
     state.rows = tpl.rows;
     state.cols = tpl.cols;
     state.grid = cloneGrid(tpl.grid);
     el.inputRows.value = state.rows;
     el.inputCols.value = state.cols;
+    updateRefPipImage(tpl.refImage || '');
+    const foundIdx = CFG.boardTemplates.findIndex((t) => t.id === tpl.id);
+    if (foundIdx >= 0) state.currentTemplateIdx = foundIdx;
     if (clearPieces) {
       state.placedPieces = {};
       state.selectedCellKey = null;
@@ -427,24 +459,59 @@
     showToast(`棋盘已调整为 ${rows}×${cols}`);
   }
 
+  function isDeployableTerrain(val) {
+    // 1=地面, 2=高台, 5=源石, 6=加速, 7=沼泽, 8=隐匿, 9..12=方向加速(可部署)
+    return val === 1 || val === 2 || (val >= 5 && val <= 12);
+  }
+
+  function canPieceDeployOnTerrain(pieceId, terrain) {
+    if (!isDeployableTerrain(terrain)) return false;
+    const def = getPieceDef(pieceId);
+    if (terrain === 2 && def && def.deployType === 'ground') return false;
+    return true;
+  }
+
   function pruneInvalidPieces() {
     Object.keys(state.placedPieces).forEach((key) => {
       const [r, c] = key.split(',').map(Number);
-      if (r >= state.rows || c >= state.cols || state.grid[r][c] !== 1) {
+      const p = state.placedPieces[key];
+      if (r >= state.rows || c >= state.cols || !canPieceDeployOnTerrain(p.pieceId, state.grid[r][c])) {
         delete state.placedPieces[key];
         if (state.selectedCellKey === key) state.selectedCellKey = null;
       }
     });
   }
 
-  function paintCell(r, c) {
-    if (state.brush === 'toggle') state.grid[r][c] = state.grid[r][c] === 1 ? 0 : 1;
-    else if (state.brush === 'enable') state.grid[r][c] = 1;
-    else state.grid[r][c] = 0;
+  function paintCell(r, c, isClick = false) {
+    let val;
+    if (state.brush === 'dir_deploy') {
+      const cur = state.grid[r][c];
+      if (isClick && cur >= 9 && cur <= 12) {
+        val = 9 + ((cur - 9 + 1) % 4);
+      } else {
+        val = 9 + state.brushDir;
+      }
+    } else if (state.brush === 'dir_block') {
+      const cur = state.grid[r][c];
+      if (isClick && cur >= 13 && cur <= 16) {
+        val = 13 + ((cur - 13 + 1) % 4);
+      } else {
+        val = 13 + state.brushDir;
+      }
+    } else {
+      val = Number(state.brush);
+    }
 
-    if (state.grid[r][c] === 0) {
+    state.grid[r][c] = val;
+    if (!isDeployableTerrain(val)) {
       const k = cellKey(r, c);
       if (state.placedPieces[k]) {
+        delete state.placedPieces[k];
+        if (state.selectedCellKey === k) state.selectedCellKey = null;
+      }
+    } else {
+      const k = cellKey(r, c);
+      if (state.placedPieces[k] && !canPieceDeployOnTerrain(state.placedPieces[k].pieceId, val)) {
         delete state.placedPieces[k];
         if (state.selectedCellKey === k) state.selectedCellKey = null;
       }
@@ -720,13 +787,26 @@
 
     for (let r = 0; r < state.rows; r++) {
       for (let c = 0; c < state.cols; c++) {
-        const isEnabled = state.grid[r][c] === 1;
+        const terrain = state.grid[r][c];
+        const isEnabled = isDeployableTerrain(terrain);
         if (isEnabled) enabledCount++;
         const key = cellKey(r, c);
         const placed = state.placedPieces[key];
 
+        const terrainCls = terrain === 1 ? 'terrain-ground'
+          : terrain === 2 ? 'terrain-high'
+          : terrain === 3 ? 'terrain-blue'
+          : terrain === 4 ? 'terrain-red'
+          : terrain === 5 ? 'terrain-originium'
+          : terrain === 6 ? 'terrain-speed'
+          : terrain === 7 ? 'terrain-swamp'
+          : terrain === 8 ? 'terrain-stealth'
+          : (terrain >= 9 && terrain <= 12) ? 'terrain-dir-deploy'
+          : (terrain >= 13 && terrain <= 16) ? 'terrain-dir-block'
+          : 'disabled';
+
         const cell = document.createElement('div');
-        cell.className = `board-cell ${isEnabled ? 'enabled' : 'disabled'}`;
+        cell.className = `board-cell ${isEnabled ? 'enabled' : 'disabled'} ${terrainCls}`;
         if (state.selectedCellKey === key) cell.classList.add('selected');
         if (allRangeCells.has(key)) cell.classList.add('range-all');
         if (selectedRangeCells.has(key)) cell.classList.add('range-selected');
@@ -737,6 +817,56 @@
         coord.className = 'cell-coord';
         coord.textContent = `${r + 1},${c + 1}`;
         cell.appendChild(coord);
+
+        if (!placed) {
+          const dirArrows = ['→', '↓', '←', '↑'];
+          if (terrain === 2) {
+            const b = document.createElement('span');
+            b.className = 'terrain-badge is-high';
+            b.textContent = '高台';
+            cell.appendChild(b);
+          } else if (terrain === 3) {
+            const b = document.createElement('span');
+            b.className = 'terrain-badge is-blue';
+            b.textContent = '蓝门';
+            cell.appendChild(b);
+          } else if (terrain === 4) {
+            const b = document.createElement('span');
+            b.className = 'terrain-badge is-red';
+            b.textContent = '红门';
+            cell.appendChild(b);
+          } else if (terrain === 5) {
+            const b = document.createElement('span');
+            b.className = 'terrain-badge is-special is-originium';
+            b.textContent = '源石';
+            cell.appendChild(b);
+          } else if (terrain === 6) {
+            const b = document.createElement('span');
+            b.className = 'terrain-badge is-special is-speed';
+            b.textContent = '加速';
+            cell.appendChild(b);
+          } else if (terrain === 7) {
+            const b = document.createElement('span');
+            b.className = 'terrain-badge is-special is-swamp';
+            b.textContent = '沼泽';
+            cell.appendChild(b);
+          } else if (terrain === 8) {
+            const b = document.createElement('span');
+            b.className = 'terrain-badge is-special is-stealth';
+            b.textContent = '隐匿';
+            cell.appendChild(b);
+          } else if (terrain >= 9 && terrain <= 12) {
+            const b = document.createElement('span');
+            b.className = 'terrain-badge is-dir-arrow';
+            b.textContent = dirArrows[terrain - 9];
+            cell.appendChild(b);
+          } else if (terrain >= 13 && terrain <= 16) {
+            const b = document.createElement('span');
+            b.className = 'terrain-badge is-dir-arrow';
+            b.textContent = dirArrows[terrain - 13];
+            cell.appendChild(b);
+          }
+        }
 
         if (placed && isEnabled) {
           const def = getPieceDef(placed.pieceId);
@@ -804,7 +934,7 @@
           if (e.button !== 0) return;
           if (state.mode === 'edit') {
             state.isPainting = true;
-            paintCell(r, c);
+            paintCell(r, c, true);
           }
         });
 
@@ -813,7 +943,7 @@
         });
 
         cell.addEventListener('mouseenter', () => {
-          if (state.mode === 'edit' && state.isPainting && state.brush !== 'toggle') {
+          if (state.mode === 'edit' && state.isPainting) {
             paintCell(r, c);
           }
         });
@@ -876,7 +1006,7 @@
   }
 
   function handleDropOnCell(r, c) {
-    if (state.mode !== 'deploy' || state.grid[r][c] !== 1 || !state.dragPayload) return;
+    if (state.mode !== 'deploy' || !isDeployableTerrain(state.grid[r][c]) || !state.dragPayload) return;
     const targetKey = cellKey(r, c);
     const payload = state.dragPayload;
     state.dragPayload = null;
@@ -903,6 +1033,12 @@
     }
 
     if (payload.type === 'library') {
+      if (!canPieceDeployOnTerrain(payload.pieceId, state.grid[r][c])) {
+        const name = getPieceDef(payload.pieceId)?.name || '该干员';
+        showToast(`「${name}」是地面干员，不能部署在高台格`);
+        clearDragOverHighlights();
+        return;
+      }
       const isReplacing = Boolean(state.placedPieces[targetKey]);
       if (!isReplacing && Object.keys(state.placedPieces).length >= state.maxPieces) {
         showToast(`已达上场人数上限（${state.maxPieces}人），可切换至 9 人模式或替换已有棋子`);
@@ -929,6 +1065,21 @@
       }
       const movingPiece = state.placedPieces[fromKey];
       const targetPiece = state.placedPieces[targetKey];
+      const [fr, fc] = fromKey.split(',').map(Number);
+
+      if (!canPieceDeployOnTerrain(movingPiece.pieceId, state.grid[r][c])) {
+        const name = getPieceDef(movingPiece.pieceId)?.name || '该干员';
+        showToast(`「${name}」是地面干员，不能移动到高台格`);
+        clearDragOverHighlights();
+        return;
+      }
+      if (targetPiece && !canPieceDeployOnTerrain(targetPiece.pieceId, state.grid[fr][fc])) {
+        const name = getPieceDef(targetPiece.pieceId)?.name || '目标干员';
+        showToast(`无法互换：「${name}」是地面干员，不能换到高台格`);
+        clearDragOverHighlights();
+        return;
+      }
+
       if (targetPiece) {
         state.placedPieces[targetKey] = movingPiece;
         state.placedPieces[fromKey] = targetPiece;
@@ -943,7 +1094,7 @@
   }
 
   function handleDeployCellClick(r, c) {
-    if (state.grid[r][c] !== 1) return;
+    if (!isDeployableTerrain(state.grid[r][c])) return;
     const key = cellKey(r, c);
     const existing = state.placedPieces[key];
 
@@ -960,7 +1111,13 @@
     }
 
     if (state.selectedCellKey && state.placedPieces[state.selectedCellKey]) {
-      state.placedPieces[key] = state.placedPieces[state.selectedCellKey];
+      const mp = state.placedPieces[state.selectedCellKey];
+      if (!canPieceDeployOnTerrain(mp.pieceId, state.grid[r][c])) {
+        const name = getPieceDef(mp.pieceId)?.name || '该干员';
+        showToast(`「${name}」是地面干员，不能移动到高台格`);
+        return;
+      }
+      state.placedPieces[key] = mp;
       delete state.placedPieces[state.selectedCellKey];
       state.selectedCellKey = key;
       renderBoard();
@@ -969,6 +1126,11 @@
     }
 
     if (state.selectedLibraryPieceId) {
+      if (!canPieceDeployOnTerrain(state.selectedLibraryPieceId, state.grid[r][c])) {
+        const name = getPieceDef(state.selectedLibraryPieceId)?.name || '该干员';
+        showToast(`「${name}」是地面干员，不能部署在高台格`);
+        return;
+      }
       if (Object.keys(state.placedPieces).length >= state.maxPieces) {
         showToast(`已达上场人数上限（${state.maxPieces}人），可点击顶部切换 9 人模式`);
         return;
@@ -1687,12 +1849,97 @@
       applyBoardTransform();
     });
 
+    // 快捷切换下一张地图（按钮 + 快捷键 T）
+    function switchNextMap() {
+      if (!CFG.boardTemplates || CFG.boardTemplates.length === 0) return;
+      state.currentTemplateIdx = (state.currentTemplateIdx + 1) % CFG.boardTemplates.length;
+      const nextTpl = CFG.boardTemplates[state.currentTemplateIdx];
+      applyBoardTemplate(nextTpl, false);
+      showToast(`已切换地图：${nextTpl.name}`);
+    }
+    el.btnNextMap.addEventListener('click', switchNextMap);
+
+    // 原图参考悬浮小窗（开关 / 拖动 / 透明度 / 导入 / Ctrl+V粘贴）
+    el.btnToggleRefMap.addEventListener('click', () => {
+      el.refPipWindow.classList.toggle('hidden');
+    });
+    el.btnCloseRefPip.addEventListener('click', () => {
+      el.refPipWindow.classList.add('hidden');
+    });
+    el.refPipOpacity.addEventListener('input', () => {
+      el.refPipWindow.style.opacity = String(Number(el.refPipOpacity.value) / 100);
+    });
+    el.btnImportRefImg.addEventListener('click', () => el.fileRefImgInput.click());
+    el.fileRefImgInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        updateRefPipImage(ev.target.result);
+        el.refPipWindow.classList.remove('hidden');
+        showToast('已导入原图参考');
+      };
+      reader.readAsDataURL(file);
+      e.target.value = '';
+    });
+
+    // 支持打开原图小窗时直接 Ctrl+V 粘贴剪贴板截图
+    window.addEventListener('paste', (e) => {
+      if (el.refPipWindow.classList.contains('hidden')) return;
+      const items = e.clipboardData?.items || [];
+      for (const item of items) {
+        if (item.type && item.type.startsWith('image/')) {
+          const file = item.getAsFile();
+          if (file) {
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+              updateRefPipImage(ev.target.result);
+              showToast('已粘贴截图到原图参考');
+            };
+            reader.readAsDataURL(file);
+          }
+          break;
+        }
+      }
+    });
+
+    let isDraggingPip = false, pipStartX = 0, pipStartY = 0, pipOrigLeft = 0, pipOrigTop = 0;
+    el.refPipHeader.addEventListener('mousedown', (e) => {
+      if (e.target.closest('button') || e.target.closest('input')) return;
+      e.preventDefault();
+      isDraggingPip = true;
+      const rect = el.refPipWindow.getBoundingClientRect();
+      const parentRect = el.stageBoardView.getBoundingClientRect();
+      el.refPipWindow.style.right = 'auto';
+      el.refPipWindow.style.left = `${rect.left - parentRect.left}px`;
+      el.refPipWindow.style.top = `${rect.top - parentRect.top}px`;
+      pipStartX = e.clientX;
+      pipStartY = e.clientY;
+      pipOrigLeft = rect.left - parentRect.left;
+      pipOrigTop = rect.top - parentRect.top;
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!isDraggingPip) return;
+      el.refPipWindow.style.left = `${pipOrigLeft + (e.clientX - pipStartX)}px`;
+      el.refPipWindow.style.top = `${pipOrigTop + (e.clientY - pipStartY)}px`;
+    });
+    window.addEventListener('mouseup', () => { isDraggingPip = false; });
+
     el.btnApplySize.addEventListener('click', () => resizeBoard(el.inputRows.value, el.inputCols.value));
 
     document.querySelectorAll('.brush-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         state.brush = btn.dataset.brush;
         document.querySelectorAll('.brush-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        const isDir = state.brush === 'dir_deploy' || state.brush === 'dir_block';
+        el.brushDirRow.classList.toggle('hidden', !isDir);
+      });
+    });
+
+    document.querySelectorAll('.brush-dir-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.brushDir = Number(btn.dataset.bdir);
+        document.querySelectorAll('.brush-dir-btn').forEach((b) => b.classList.toggle('active', b === btn));
       });
     });
 
@@ -1720,6 +1967,10 @@
 
     window.addEventListener('keydown', (e) => {
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+      if (e.key === 't' || e.key === 'T') {
+        switchNextMap();
+        return;
+      }
       if (!state.selectedCellKey || !state.placedPieces[state.selectedCellKey]) return;
       if (e.key === 'r' || e.key === 'R') {
         const order = ['up', 'right', 'down', 'left'];
@@ -1889,7 +2140,8 @@
       if (!name || !name.trim()) return;
       state.savedBoards.unshift({
         id: 'board_' + Date.now(), name: name.trim(),
-        rows: state.rows, cols: state.cols, grid: cloneGrid(state.grid)
+        rows: state.rows, cols: state.cols, grid: cloneGrid(state.grid),
+        refImage: state.currentRefImage || ''
       });
       saveStorage(STORAGE_BOARDS_KEY, state.savedBoards);
       renderPresets();
@@ -1926,6 +2178,47 @@
       a.click();
       URL.revokeObjectURL(url);
       showToast('已导出 JSON 文件');
+    });
+
+    // 导出为可直接覆盖项目的 data.js（同步给所有访问者作为默认数据）
+    el.btnExportDataJs.addEventListener('click', () => {
+      const mergedTraits = {};
+      Object.values(CFG.traits).forEach((t) => {
+        mergedTraits[t.id] = {
+          ...t,
+          tiers: getTraitTiers(t.id)
+        };
+      });
+
+      const mergedPieces = CFG.pieces.map((p) => ({
+        ...p,
+        image: state.customImages[`piece:${p.id}`] || p.image,
+        ranges: getPieceRanges(p.id)
+      }));
+
+      const mergedEquipment = state.equipmentList.map((eq) => ({
+        ...eq,
+        image: state.customImages[`equip:${eq.id}`] || eq.image
+      }));
+
+      const nextConfig = {
+        traits: mergedTraits,
+        pieces: mergedPieces,
+        equipment: mergedEquipment,
+        directions: CFG.directions,
+        rangeTemplates: CFG.rangeTemplates,
+        boardTemplates: CFG.boardTemplates
+      };
+
+      const content = `/** 卫戍协议盟约、干员与装备配置（导出时间：${new Date().toLocaleString('zh-CN')}） */\nwindow.GAME_CONFIG = ${JSON.stringify(nextConfig, null, 2)};\n`;
+      const blob = new Blob([content], { type: 'application/javascript;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'data.js';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('已导出 data.js，覆盖本地文件并 git push 即可同步给所有人');
     });
 
     el.btnImportJson.addEventListener('click', () => el.fileImportInput.click());
