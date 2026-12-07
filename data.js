@@ -473,7 +473,29 @@ window.GAME_CONFIG = {
           "cells": []
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 1,
+      "trait": {
+        "label": "单次叠加",
+        "text": "<获得时>【炎】【坚守】层数+2\\4"
+      },
+      "stackRule": {
+        "timing": "obtain",
+        "spatial": "self",
+        "action": "obtain_grants",
+        "grants": [
+          {
+            "traits": [
+              "syn_01",
+              "syn_14"
+            ],
+            "values": [
+              2,
+              4
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "op_002",
@@ -555,7 +577,29 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 3,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<休整期结束时>本回合每获得过一名干员，使已激活的【炎】【聚合】层数+2\\4（每回合至多叠加16\\32层）"
+      },
+      "stackRule": {
+        "timing": "prep_end",
+        "spatial": "self",
+        "action": "trigger_fixed_traits",
+        "targetTraits": [
+          "syn_01",
+          "syn_24"
+        ],
+        "perTrigger": [
+          2,
+          4
+        ],
+        "cap": [
+          16,
+          32
+        ]
+      }
     },
     {
       "id": "op_003",
@@ -634,7 +678,26 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 4,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<战斗中>周围八格每有一名敌人触发元素损伤爆发使自身已激活的盟约层数+1\\2（每回合至多叠加8\\16层）"
+      },
+      "stackRule": {
+        "timing": "battle",
+        "spatial": "self",
+        "zone": "around8",
+        "action": "trigger_active_traits",
+        "perTrigger": [
+          1,
+          2
+        ],
+        "cap": [
+          8,
+          16
+        ]
+      }
     },
     {
       "id": "op_004",
@@ -846,7 +909,37 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 5,
+      "trait": {
+        "label": "单次叠加",
+        "text": "<获得时>【炎】层数+8\\16，【远见】层数+4\\8"
+      },
+      "stackRule": {
+        "timing": "obtain",
+        "spatial": "self",
+        "action": "obtain_grants",
+        "grants": [
+          {
+            "traits": [
+              "syn_01"
+            ],
+            "values": [
+              8,
+              16
+            ]
+          },
+          {
+            "traits": [
+              "syn_16"
+            ],
+            "values": [
+              4,
+              8
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "op_005",
@@ -1153,7 +1246,29 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 6,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<休整期结束时>本回合每获得过一名干员，使已激活的【炎】【奥术】层数+2\\4（每回合至多叠加24\\48层）"
+      },
+      "stackRule": {
+        "timing": "prep_end",
+        "spatial": "self",
+        "action": "trigger_fixed_traits",
+        "targetTraits": [
+          "syn_01",
+          "syn_25"
+        ],
+        "perTrigger": [
+          2,
+          4
+        ],
+        "cap": [
+          24,
+          48
+        ]
+      }
     },
     {
       "id": "op_007",
@@ -1231,7 +1346,12 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 2,
+      "trait": {
+        "label": "单次叠加",
+        "text": "<获得时>获得等同于当前调度中心等级两倍的【炎】层数"
+      }
     },
     {
       "id": "op_008",
@@ -1350,7 +1470,12 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 3,
+      "trait": {
+        "label": "整备能力",
+        "text": "<获得时>获得一\\两枚“盟约之币”"
+      }
     },
     {
       "id": "op_009",
@@ -1472,7 +1597,29 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 4,
+      "trait": {
+        "label": "单次叠加",
+        "text": "<获得时>【炎】【灵巧】层数+6\\12"
+      },
+      "stackRule": {
+        "timing": "obtain",
+        "spatial": "self",
+        "action": "obtain_grants",
+        "grants": [
+          {
+            "traits": [
+              "syn_01",
+              "syn_13"
+            ],
+            "values": [
+              6,
+              12
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "op_010",
@@ -1540,7 +1687,12 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 5,
+      "trait": {
+        "label": "整备能力",
+        "text": "<休整期结束时>使下个休整期额外获得1\\2资金（此特质在整备区也生效）"
+      }
     },
     {
       "id": "op_011",
@@ -1747,7 +1899,29 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 6,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<战斗中>攻击范围内每有一名敌人触发元素损伤爆发使已激活的【炎】【维多利亚】层数+1\\2（每回合至多叠加12\\24层）"
+      },
+      "stackRule": {
+        "timing": "battle",
+        "spatial": "self",
+        "action": "trigger_fixed_traits",
+        "targetTraits": [
+          "syn_01",
+          "syn_03"
+        ],
+        "perTrigger": [
+          1,
+          2
+        ],
+        "cap": [
+          12,
+          24
+        ]
+      }
     },
     {
       "id": "op_012",
@@ -1773,7 +1947,28 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 1,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<战斗中>每次开启技能时使已激活的【萨尔贡】层数+3\\6（每回合至多叠加3\\6层）"
+      },
+      "stackRule": {
+        "timing": "battle",
+        "spatial": "self",
+        "action": "trigger_fixed_traits",
+        "targetTraits": [
+          "syn_02"
+        ],
+        "perTrigger": [
+          3,
+          6
+        ],
+        "cap": [
+          3,
+          6
+        ]
+      }
     },
     {
       "id": "op_013",
@@ -1839,7 +2034,17 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 2,
+      "trait": {
+        "label": "作战能力",
+        "text": "<战斗中>每次开启技能时使身前一格干员回复2\\4点技力"
+      },
+      "stackRule": {
+        "timing": "battle",
+        "spatial": "front1",
+        "action": "visual_only"
+      }
     },
     {
       "id": "op_014",
@@ -1896,7 +2101,12 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 3,
+      "trait": {
+        "label": "整备能力",
+        "text": "购买价格为1"
+      }
     },
     {
       "id": "op_015",
@@ -2060,7 +2270,12 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 4,
+      "trait": {
+        "label": "整备能力",
+        "text": "<进入休整期时>获得1\\2件“盟约之币”或“萨尔贡浓茶”，有小概率发现“拟态物质”"
+      }
     },
     {
       "id": "op_016",
@@ -2206,7 +2421,29 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 5,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<战斗中>每次开启技能时使已激活的【萨尔贡】【精准】层数+4\\8（每回合至多叠加16\\32层）"
+      },
+      "stackRule": {
+        "timing": "battle",
+        "spatial": "self",
+        "action": "trigger_fixed_traits",
+        "targetTraits": [
+          "syn_02",
+          "syn_11"
+        ],
+        "perTrigger": [
+          4,
+          8
+        ],
+        "cap": [
+          16,
+          32
+        ]
+      }
     },
     {
       "id": "op_017",
@@ -2341,7 +2578,12 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 6,
+      "trait": {
+        "label": "作战能力",
+        "text": "<战斗中>【萨尔贡】每叠加5层，本干员攻击力+1\\2%"
+      }
     },
     {
       "id": "op_018",
@@ -2363,7 +2605,29 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 2,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<战斗中>每次开启技能时使已激活的【萨尔贡】【坚守】层数+5\\10（每回合至多叠加5\\10层）"
+      },
+      "stackRule": {
+        "timing": "battle",
+        "spatial": "self",
+        "action": "trigger_fixed_traits",
+        "targetTraits": [
+          "syn_02",
+          "syn_14"
+        ],
+        "perTrigger": [
+          5,
+          10
+        ],
+        "cap": [
+          5,
+          10
+        ]
+      }
     },
     {
       "id": "op_019",
@@ -2524,7 +2788,12 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 3,
+      "trait": {
+        "label": "整备能力",
+        "text": "<获得时>获得一\\两件“迅捷作战粮”"
+      }
     },
     {
       "id": "op_020",
@@ -2550,7 +2819,29 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 4,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<战斗中>部署时使已激活的【萨尔贡】【不屈】盟约层数+6\\12（每回合至多叠加12\\24层）"
+      },
+      "stackRule": {
+        "timing": "battle",
+        "spatial": "self",
+        "action": "trigger_fixed_traits",
+        "targetTraits": [
+          "syn_02",
+          "syn_20"
+        ],
+        "perTrigger": [
+          6,
+          12
+        ],
+        "cap": [
+          12,
+          24
+        ]
+      }
     },
     {
       "id": "op_021",
@@ -2610,7 +2901,26 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 5,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<战斗中>周围八格每有一名敌人或干员进入沉睡或眩晕时使自身及身后一格干员已激活的盟约层数+1\\2（每回合至多叠加9\\18层）"
+      },
+      "stackRule": {
+        "timing": "battle",
+        "spatial": "self_and_back1",
+        "zone": "around8",
+        "action": "trigger_active_traits",
+        "perTrigger": [
+          1,
+          2
+        ],
+        "cap": [
+          9,
+          18
+        ]
+      }
     },
     {
       "id": "op_022",
@@ -2694,7 +3004,24 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 1,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<休整期结束时>使已激活的【维多利亚】层数+3\\6"
+      },
+      "stackRule": {
+        "timing": "prep_end",
+        "spatial": "self",
+        "action": "add_fixed_traits",
+        "targetTraits": [
+          "syn_03"
+        ],
+        "values": [
+          3,
+          6
+        ]
+      }
     },
     {
       "id": "op_024",
@@ -2784,7 +3111,21 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 2,
+      "trait": {
+        "label": "作战能力",
+        "text": "<获得时>自身所属盟约层数+4\\8（无需激活盟约）；<战斗中>【维多利亚】【谢拉格】每叠加5层，本干员攻击力+1\\2%"
+      },
+      "stackRule": {
+        "timing": "obtain",
+        "spatial": "self",
+        "action": "obtain_self_traits",
+        "values": [
+          4,
+          8
+        ]
+      }
     },
     {
       "id": "op_025",
@@ -2810,7 +3151,12 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 3,
+      "trait": {
+        "label": "整备能力",
+        "text": "<获得时>获得一件特殊维式重锤，小概率获得特殊\\终极维式重锤"
+      }
     },
     {
       "id": "op_026",
@@ -2836,7 +3182,12 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 4,
+      "trait": {
+        "label": "整备能力",
+        "text": "<进入休整期时>使自身携带的装备变为精锐版本"
+      }
     },
     {
       "id": "op_027",
@@ -3118,7 +3469,12 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 6,
+      "trait": {
+        "label": "整备能力",
+        "text": "<进入休整期时>获得一\\两件随机装备（不高于当前调度中心等级）"
+      }
     },
     {
       "id": "op_029",
@@ -3176,7 +3532,25 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 2,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<休整期结束时>使已激活的【维多利亚】【奥术】层数+3\\6"
+      },
+      "stackRule": {
+        "timing": "prep_end",
+        "spatial": "self",
+        "action": "add_fixed_traits",
+        "targetTraits": [
+          "syn_03",
+          "syn_25"
+        ],
+        "values": [
+          3,
+          6
+        ]
+      }
     },
     {
       "id": "op_030",
@@ -3255,7 +3629,12 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 3,
+      "trait": {
+        "label": "作战能力",
+        "text": "<战斗中>造成的伤害变为弱点伤害（根据敌人的防御力与法术抗性变换伤害类型）"
+      }
     },
     {
       "id": "op_031",
@@ -3319,7 +3698,25 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 4,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<休整期结束时>场上每有一名携带装备的干员，使已激活的【维多利亚】【坚守】层数+2\\4"
+      },
+      "stackRule": {
+        "timing": "prep_end",
+        "spatial": "board_equipped",
+        "action": "add_per_count",
+        "perUnit": [
+          2,
+          4
+        ],
+        "targetTraits": [
+          "syn_03",
+          "syn_14"
+        ]
+      }
     },
     {
       "id": "op_032",
@@ -3389,7 +3786,26 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 5,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<休整期结束时>场上每有一名不同阶的【维多利亚】干员，使已激活的【维多利亚】【奇迹】层数+2\\4"
+      },
+      "stackRule": {
+        "timing": "prep_end",
+        "spatial": "board_vic_tiers",
+        "action": "add_per_count",
+        "perUnit": [
+          2,
+          4
+        ],
+        "targetTraits": [
+          "syn_03",
+          "syn_03",
+          "syn_17"
+        ]
+      }
     },
     {
       "id": "op_033",
@@ -3411,7 +3827,28 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 1,
+      "trait": {
+        "label": "单次叠加",
+        "text": "<获得时>【谢拉格】层数+1（每次触发后升级，至多叠加8层）"
+      },
+      "stackRule": {
+        "timing": "obtain",
+        "spatial": "self",
+        "action": "obtain_grants",
+        "grants": [
+          {
+            "traits": [
+              "syn_04"
+            ],
+            "values": [
+              1,
+              1
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "op_034",
@@ -3469,7 +3906,12 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 3,
+      "trait": {
+        "label": "整备能力",
+        "text": "<获得时>获得一\\两件“谢拉格不融冰”"
+      }
     },
     {
       "id": "op_035",
@@ -3550,7 +3992,12 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 4,
+      "trait": {
+        "label": "整备能力",
+        "text": "<获得时>获得一次特殊刷新，下次刷新至少出现一\\两名谢拉格干员"
+      }
     },
     {
       "id": "op_036",
@@ -3693,7 +4140,25 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 5,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<战斗中>自身及身前一格【谢拉格】【灵巧】干员每场战斗的叠层上限+75\\150%"
+      },
+      "stackRule": {
+        "timing": "battle",
+        "spatial": "self_and_front1",
+        "action": "cap_percent",
+        "values": [
+          75,
+          150
+        ],
+        "filterTraits": [
+          "syn_04",
+          "syn_13"
+        ]
+      }
     },
     {
       "id": "op_037",
@@ -3747,7 +4212,29 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 2,
+      "trait": {
+        "label": "单次叠加",
+        "text": "<获得时>【谢拉格】【精准】层数+4\\8"
+      },
+      "stackRule": {
+        "timing": "obtain",
+        "spatial": "self",
+        "action": "obtain_grants",
+        "grants": [
+          {
+            "traits": [
+              "syn_04",
+              "syn_11"
+            ],
+            "values": [
+              4,
+              8
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "op_038",
@@ -3772,7 +4259,12 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 3,
+      "trait": {
+        "label": "作战能力",
+        "text": "<战斗中>对每名敌人首次造成伤害时使目标陷入4\\8秒寒冷"
+      }
     },
     {
       "id": "op_039",
@@ -3855,7 +4347,28 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 3,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<战斗中>攻击范围内每有一名敌人进入冻结使已激活的【谢拉格】层数+1\\2（每回合至多叠加16\\32层）"
+      },
+      "stackRule": {
+        "timing": "battle",
+        "spatial": "self",
+        "action": "trigger_fixed_traits",
+        "targetTraits": [
+          "syn_04"
+        ],
+        "perTrigger": [
+          1,
+          2
+        ],
+        "cap": [
+          16,
+          32
+        ]
+      }
     },
     {
       "id": "op_040",
@@ -4015,7 +4528,28 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 5,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<战斗中>攻击范围内每有一名敌人陷入冻结自身回复1\\2点技力，并使已激活的【谢拉格】层数+1\\2（每回合至多叠加248层）"
+      },
+      "stackRule": {
+        "timing": "battle",
+        "spatial": "self",
+        "action": "trigger_fixed_traits",
+        "targetTraits": [
+          "syn_04"
+        ],
+        "perTrigger": [
+          1,
+          2
+        ],
+        "cap": [
+          24,
+          48
+        ]
+      }
     },
     {
       "id": "op_041",
@@ -4172,7 +4706,21 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 6,
+      "trait": {
+        "label": "单次叠加",
+        "text": "<获得时>自身所属盟约层数+8\\16（无需激活盟约）<战斗中>部署时使自身已激活的盟约层数+8\\16（每场战斗至多叠加24\\48层）"
+      },
+      "stackRule": {
+        "timing": "obtain",
+        "spatial": "self",
+        "action": "obtain_self_traits",
+        "values": [
+          8,
+          16
+        ]
+      }
     },
     {
       "id": "op_042",
@@ -4198,7 +4746,28 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 1,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<战斗中>部署时使已激活的【阿戈尔】层数+1\\2（每回合至多叠加1\\2层）"
+      },
+      "stackRule": {
+        "timing": "battle",
+        "spatial": "self",
+        "action": "trigger_fixed_traits",
+        "targetTraits": [
+          "syn_05"
+        ],
+        "perTrigger": [
+          1,
+          2
+        ],
+        "cap": [
+          1,
+          2
+        ]
+      }
     },
     {
       "id": "op_043",
@@ -4250,7 +4819,18 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 3,
+      "trait": {
+        "label": "作战能力",
+        "text": "<战斗中>部署时【阿戈尔】盟约每叠加20\\10层，使自身及周围四格的干员攻击速度+1，持续30秒"
+      },
+      "stackRule": {
+        "timing": "battle",
+        "spatial": "self",
+        "zone": "around4",
+        "action": "visual_only"
+      }
     },
     {
       "id": "op_044",
@@ -4317,7 +4897,18 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 4,
+      "trait": {
+        "label": "作战能力",
+        "text": "<战斗中>自身被击倒或与替身发生替换时使周围八格的【阿戈尔】干员回复5\\10点技力"
+      },
+      "stackRule": {
+        "timing": "battle",
+        "spatial": "self",
+        "zone": "around8",
+        "action": "visual_only"
+      }
     },
     {
       "id": "op_045",
@@ -4396,7 +4987,12 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 5,
+      "trait": {
+        "label": "整备能力",
+        "text": "<进入休整期时>若同一行有3名干员，获得1个幽灵鲨、安哲拉、深巡或斯卡蒂"
+      }
     },
     {
       "id": "op_046",
@@ -4466,7 +5062,28 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 6,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<战斗中>攻击范围内每有一名我方干员部署使已激活的【阿戈尔】层数+2\\4（每场战斗至多叠加20\\40层）"
+      },
+      "stackRule": {
+        "timing": "battle",
+        "spatial": "self",
+        "action": "trigger_fixed_traits",
+        "targetTraits": [
+          "syn_05"
+        ],
+        "perTrigger": [
+          2,
+          4
+        ],
+        "cap": [
+          20,
+          40
+        ]
+      }
     },
     {
       "id": "op_047",
@@ -4560,7 +5177,29 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 2,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<战斗中>每击倒一名敌人或我方干员使已激活的【阿戈尔】【助力】层数+3\\6（每回合至多叠加9\\18层）"
+      },
+      "stackRule": {
+        "timing": "battle",
+        "spatial": "self",
+        "action": "trigger_fixed_traits",
+        "targetTraits": [
+          "syn_05",
+          "syn_15"
+        ],
+        "perTrigger": [
+          3,
+          6
+        ],
+        "cap": [
+          9,
+          18
+        ]
+      }
     },
     {
       "id": "op_048",
@@ -4586,7 +5225,28 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 3,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<战斗中>部署时使已激活的【阿戈尔】层数+4\\8（每场战斗至多叠加8\\16层）"
+      },
+      "stackRule": {
+        "timing": "battle",
+        "spatial": "self",
+        "action": "trigger_fixed_traits",
+        "targetTraits": [
+          "syn_05"
+        ],
+        "perTrigger": [
+          4,
+          8
+        ],
+        "cap": [
+          8,
+          16
+        ]
+      }
     },
     {
       "id": "op_049",
@@ -4726,7 +5386,18 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 4,
+      "trait": {
+        "label": "作战能力",
+        "text": "<战斗中>【阿戈尔】盟约每叠加20\\10层，自身及周围四格干员每次造成伤害时使目标移动速度-1%，持续3秒"
+      },
+      "stackRule": {
+        "timing": "battle",
+        "spatial": "self",
+        "zone": "around4",
+        "action": "visual_only"
+      }
     },
     {
       "id": "op_050",
@@ -4807,7 +5478,18 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 5,
+      "trait": {
+        "label": "作战能力",
+        "text": "<战斗中>部署时【阿戈尔】盟约每叠加20\\10层，使自身及周围四格的干员攻击力+1%，持续30秒"
+      },
+      "stackRule": {
+        "timing": "battle",
+        "spatial": "self",
+        "zone": "around4",
+        "action": "visual_only"
+      }
     },
     {
       "id": "op_051",
@@ -4880,7 +5562,12 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 6,
+      "trait": {
+        "label": "作战能力",
+        "text": "<战斗开始时>【阿戈尔】盟约每叠加20\\10层，使场上所有敌人侵蚀损伤冷却恢复速度+1%"
+      }
     },
     {
       "id": "op_052",
@@ -4930,7 +5617,28 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 1,
+      "trait": {
+        "label": "单次叠加",
+        "text": "<获得时>【叙拉古】层数+3\\6"
+      },
+      "stackRule": {
+        "timing": "obtain",
+        "spatial": "self",
+        "action": "obtain_grants",
+        "grants": [
+          {
+            "traits": [
+              "syn_06"
+            ],
+            "values": [
+              3,
+              6
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "op_053",
@@ -4975,7 +5683,12 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 2,
+      "trait": {
+        "label": "整备能力",
+        "text": "<获得时>获得1次免费刷新（触发2次后升级，至多获得3次免费刷新）"
+      }
     },
     {
       "id": "op_054",
@@ -5041,7 +5754,29 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 3,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<战斗中>造成的伤害变为弱点伤害（根据敌人的防御力与法术抗性变换伤害类型）；每击倒一名敌人使已激活的【叙拉古】【精准】层数+2\\4（每回合至多叠加8\\16层）"
+      },
+      "stackRule": {
+        "timing": "battle",
+        "spatial": "self",
+        "action": "trigger_fixed_traits",
+        "targetTraits": [
+          "syn_06",
+          "syn_11"
+        ],
+        "perTrigger": [
+          2,
+          4
+        ],
+        "cap": [
+          8,
+          16
+        ]
+      }
     },
     {
       "id": "op_055",
@@ -5189,7 +5924,29 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 4,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<休整期结束时>本回合每进行过1次刷新，使已激活的【叙拉古】层数+2\\4（每回合至多叠加8\\16层），【奇迹】层数+1\\2（每回合至多叠加4\\8层）"
+      },
+      "stackRule": {
+        "timing": "prep_end",
+        "spatial": "self",
+        "action": "trigger_fixed_traits",
+        "targetTraits": [
+          "syn_06",
+          "syn_17"
+        ],
+        "perTrigger": [
+          2,
+          4
+        ],
+        "cap": [
+          8,
+          16
+        ]
+      }
     },
     {
       "id": "op_056",
@@ -5253,7 +6010,12 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 5,
+      "trait": {
+        "label": "作战能力",
+        "text": "<战斗中>【叙拉古】【突袭】每叠加2层，本干员攻击力+1\\2%"
+      }
     },
     {
       "id": "op_057",
@@ -5373,7 +6135,30 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 6,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<战斗中>所有【叙拉古】干员每击倒一名敌人使已激活的【叙拉古】层数+2\\4（每场战斗至多叠加2\\40层）（晋升为精锐状态时，使所有【叙拉古】干员获得此效果）"
+      },
+      "stackRule": {
+        "timing": "battle",
+        "spatial": "self",
+        "action": "trigger_fixed_traits",
+        "targetTraits": [
+          "syn_06",
+          "syn_06",
+          "syn_06"
+        ],
+        "perTrigger": [
+          2,
+          4
+        ],
+        "cap": [
+          2,
+          40
+        ]
+      }
     },
     {
       "id": "op_058",
@@ -5428,7 +6213,12 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 2,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<刷新时>若为本回合首次主动刷新，使已激活的【叙拉古】【莱塔尼亚】【叙拉古】层数+3\\6（此干员在整备区也生效）"
+      }
     },
     {
       "id": "op_059",
@@ -5510,7 +6300,21 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 3,
+      "trait": {
+        "label": "单次叠加",
+        "text": "<获得时>自身所属盟约层数+6\\12（无需激活盟约）"
+      },
+      "stackRule": {
+        "timing": "obtain",
+        "spatial": "self",
+        "action": "obtain_self_traits",
+        "values": [
+          6,
+          12
+        ]
+      }
     },
     {
       "id": "op_060",
@@ -5578,7 +6382,12 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 4,
+      "trait": {
+        "label": "作战能力",
+        "text": "<战斗中>【叙拉古】【不屈】每叠加3层，本干员攻击力+1\\2%"
+      }
     },
     {
       "id": "op_061",
@@ -5742,7 +6551,17 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 5,
+      "trait": {
+        "label": "特异化",
+        "text": "<进入休整期时>触发身前一\\两格的其他干员的“获得时”类效果"
+      },
+      "stackRule": {
+        "timing": "prep_start",
+        "spatial": "front1_2",
+        "action": "trigger_obtain"
+      }
     },
     {
       "id": "op_062",
@@ -6005,7 +6824,28 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 1,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<战斗中>部署时使已激活的【卡西米尔】层数+1\\2（每回合至多叠加2\\4层）"
+      },
+      "stackRule": {
+        "timing": "battle",
+        "spatial": "self",
+        "action": "trigger_fixed_traits",
+        "targetTraits": [
+          "syn_07"
+        ],
+        "perTrigger": [
+          1,
+          2
+        ],
+        "cap": [
+          2,
+          4
+        ]
+      }
     },
     {
       "id": "op_064",
@@ -6189,7 +7029,25 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 3,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<战斗中>部署时使自身已激活的盟约层数+3\\6（每场战斗至多叠加9\\18层）"
+      },
+      "stackRule": {
+        "timing": "battle",
+        "spatial": "self",
+        "action": "trigger_active_traits",
+        "perTrigger": [
+          3,
+          6
+        ],
+        "cap": [
+          9,
+          18
+        ]
+      }
     },
     {
       "id": "op_065",
@@ -6283,7 +7141,12 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 4,
+      "trait": {
+        "label": "作战能力",
+        "text": "<战斗中>攻击范围内每有一名敌人被击倒使攻击范围内及整备区中的干员再部署时间-3\\6秒"
+      }
     },
     {
       "id": "op_066",
@@ -6310,7 +7173,21 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 5,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<战斗中>场上其他与自身拥有相同盟约的干员在本回合战斗期的叠层上限+7\\14"
+      },
+      "stackRule": {
+        "timing": "battle",
+        "spatial": "board_same_trait",
+        "action": "cap_flat",
+        "values": [
+          7,
+          14
+        ]
+      }
     },
     {
       "id": "op_067",
@@ -6396,7 +7273,29 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 6,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<战斗中>被击倒时召唤整备区最右侧的【卡西米尔】【突袭】干员上场，并使自身及被召唤干员已激活的盟约层数+6\\12（每名干员每回合至多叠加12\\24层）"
+      },
+      "stackRule": {
+        "timing": "battle",
+        "spatial": "self",
+        "action": "trigger_fixed_traits",
+        "targetTraits": [
+          "syn_07",
+          "syn_19"
+        ],
+        "perTrigger": [
+          6,
+          12
+        ],
+        "cap": [
+          12,
+          24
+        ]
+      }
     },
     {
       "id": "op_068",
@@ -6422,7 +7321,29 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 2,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<战斗中>部署时使已激活的【卡西米尔】【不屈】层数+2\\4（每场战斗至多叠加12\\24层）"
+      },
+      "stackRule": {
+        "timing": "battle",
+        "spatial": "self",
+        "action": "trigger_fixed_traits",
+        "targetTraits": [
+          "syn_07",
+          "syn_20"
+        ],
+        "perTrigger": [
+          2,
+          4
+        ],
+        "cap": [
+          12,
+          24
+        ]
+      }
     },
     {
       "id": "op_069",
@@ -6448,7 +7369,12 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 3,
+      "trait": {
+        "label": "作战能力",
+        "text": "<战斗中>被击倒时召唤整备区的一名【卡西米尔】干员（优先选择最右侧）上场，并使整备区干员的当前再部署时间-30\\60%"
+      }
     },
     {
       "id": "op_070",
@@ -6577,7 +7503,12 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 4,
+      "trait": {
+        "label": "作战能力",
+        "text": "<战斗中>【卡西米尔】每叠加5层，本干员部署后100秒内基础攻击力+10\\20、基础生命上限+50\\100"
+      }
     },
     {
       "id": "op_071",
@@ -6661,7 +7592,25 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 5,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<休整期结束时>整备区每有一名干员，使已激活的【卡西米尔】层数+2\\4，【迅捷】层数+1\\2"
+      },
+      "stackRule": {
+        "timing": "prep_end",
+        "spatial": "self",
+        "action": "add_fixed_traits",
+        "targetTraits": [
+          "syn_07",
+          "syn_12"
+        ],
+        "values": [
+          2,
+          4
+        ]
+      }
     },
     {
       "id": "op_072",
@@ -6725,7 +7674,12 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 1,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<进入休整期时>转化2\\4层【乌萨斯】临时层数为固定层数"
+      }
     },
     {
       "id": "op_073",
@@ -6881,7 +7835,12 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 2,
+      "trait": {
+        "label": "整备能力",
+        "text": "购买价格为1"
+      }
     },
     {
       "id": "op_074",
@@ -6933,7 +7892,12 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 3,
+      "trait": {
+        "label": "整备能力",
+        "text": "<获得时>获得一\\两件乌萨斯呼吸器"
+      }
     },
     {
       "id": "op_075",
@@ -6990,7 +7954,12 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 4,
+      "trait": {
+        "label": "作战能力",
+        "text": "<战斗中>【乌萨斯】每叠加2\\1层，本干员攻击速度+1"
+      }
     },
     {
       "id": "op_076",
@@ -7064,7 +8033,29 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 5,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<战斗中>攻击范围内每有一名敌人被击倒使已激活的【乌萨斯】层数+1\\2（每场战斗至多叠加16\\32层），【迅捷】层数+1\\2（每场战斗至多叠加8\\16层）"
+      },
+      "stackRule": {
+        "timing": "battle",
+        "spatial": "self",
+        "action": "trigger_fixed_traits",
+        "targetTraits": [
+          "syn_08",
+          "syn_12"
+        ],
+        "perTrigger": [
+          1,
+          2
+        ],
+        "cap": [
+          16,
+          32
+        ]
+      }
     },
     {
       "id": "op_077",
@@ -7091,7 +8082,12 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 6,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<战斗中>【乌萨斯】盟约获得强化：击倒单位时叠加的临时层数提升至4\\6层；在场6名不同【乌萨斯】干员时，提升至6\\8层"
+      }
     },
     {
       "id": "op_078",
@@ -7140,7 +8136,12 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 1,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<战斗开始时>使已激活的【乌萨斯】临时层数+4\\8"
+      }
     },
     {
       "id": "op_079",
@@ -7206,7 +8207,12 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 3,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<进入休整期时>场上每有一名【乌萨斯】干员，转化1\\2层【乌萨斯】临时层数为固定层数"
+      }
     },
     {
       "id": "op_080",
@@ -7232,7 +8238,29 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 4,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<战斗中>部署时使已激活的【乌萨斯】【突袭】层数+4\\8（每场战斗至多叠加12\\24层）"
+      },
+      "stackRule": {
+        "timing": "battle",
+        "spatial": "self",
+        "action": "trigger_fixed_traits",
+        "targetTraits": [
+          "syn_08",
+          "syn_19"
+        ],
+        "perTrigger": [
+          4,
+          8
+        ],
+        "cap": [
+          12,
+          24
+        ]
+      }
     },
     {
       "id": "op_081",
@@ -7292,7 +8320,12 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 5,
+      "trait": {
+        "label": "作战能力",
+        "text": "<战斗中>【乌萨斯】【奇迹】每叠加10层，本干员技力自然回复速度+0.1\\0.2/秒，攻击力+1\\2%"
+      }
     },
     {
       "id": "op_082",
@@ -7568,7 +8601,24 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 1,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<休整期结束时>使已激活的【伊比利亚】层数+3\\6"
+      },
+      "stackRule": {
+        "timing": "prep_end",
+        "spatial": "self",
+        "action": "add_fixed_traits",
+        "targetTraits": [
+          "syn_09"
+        ],
+        "values": [
+          3,
+          6
+        ]
+      }
     },
     {
       "id": "op_084",
@@ -7634,7 +8684,12 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 2,
+      "trait": {
+        "label": "作战能力",
+        "text": "<战斗中>【伊比利亚】每叠加3层，本干员攻击力+1\\2%"
+      }
     },
     {
       "id": "op_085",
@@ -7704,7 +8759,21 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 3,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<休整期结束时>使自身及身前一格干员已激活的盟约叠加等同于其售出价格2倍的层数"
+      },
+      "stackRule": {
+        "timing": "prep_end",
+        "spatial": "self_and_front1",
+        "action": "add_active_traits",
+        "values": [
+          4,
+          8
+        ]
+      }
     },
     {
       "id": "op_086",
@@ -7794,7 +8863,12 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 4,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<战斗结束时>每有一名存活的我方干员，使已激活的【伊比利亚】【聚合】层数+1\\2"
+      }
     },
     {
       "id": "op_087",
@@ -7944,7 +9018,29 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 5,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<休整期结束时>使已激活的【伊比利亚】【奥术】叠加等同于场上所有干员售出价格2倍的层数（每回合至多叠加16\\32层）"
+      },
+      "stackRule": {
+        "timing": "prep_end",
+        "spatial": "self",
+        "action": "trigger_fixed_traits",
+        "targetTraits": [
+          "syn_09",
+          "syn_25"
+        ],
+        "perTrigger": [
+          1,
+          2
+        ],
+        "cap": [
+          16,
+          32
+        ]
+      }
     },
     {
       "id": "op_088",
@@ -8009,7 +9105,12 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 2,
+      "trait": {
+        "label": "作战能力",
+        "text": "<战斗中>【伊比利亚】每叠加2\\1层，本干员攻击力+1%"
+      }
     },
     {
       "id": "op_089",
@@ -8043,7 +9144,12 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 3,
+      "trait": {
+        "label": "整备能力",
+        "text": "<休整期结束时>自身售出价格+1\\2（自身售出价格至多为4\\8）"
+      }
     },
     {
       "id": "op_090",
@@ -8095,7 +9201,12 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 4,
+      "trait": {
+        "label": "整备能力",
+        "text": "售出价格为3\\6"
+      }
     },
     {
       "id": "op_091",
@@ -8217,7 +9328,12 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 5,
+      "trait": {
+        "label": "作战能力",
+        "text": "<战斗中>【伊比利亚】每叠加2\\1层，本干员攻击力+1%"
+      }
     },
     {
       "id": "op_092",
@@ -8369,7 +9485,25 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 6,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<休整期结束时>使已激活的【伊比利亚】【迅捷】层数+16\\32"
+      },
+      "stackRule": {
+        "timing": "prep_end",
+        "spatial": "self",
+        "action": "add_fixed_traits",
+        "targetTraits": [
+          "syn_09",
+          "syn_12"
+        ],
+        "values": [
+          16,
+          32
+        ]
+      }
     },
     {
       "id": "op_093",
@@ -8435,7 +9569,28 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 1,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<战斗中>攻击范围内每有一名敌人被击倒，使已激活的【莱塔尼亚】层数+2\\4（每回合至多叠加4\\8层）"
+      },
+      "stackRule": {
+        "timing": "battle",
+        "spatial": "self",
+        "action": "trigger_fixed_traits",
+        "targetTraits": [
+          "syn_10"
+        ],
+        "perTrigger": [
+          2,
+          4
+        ],
+        "cap": [
+          4,
+          8
+        ]
+      }
     },
     {
       "id": "op_094",
@@ -8599,7 +9754,12 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 4,
+      "trait": {
+        "label": "作战能力",
+        "text": "<战斗中>【莱塔尼亚】【奥术】每叠加2\\1层，本干员技力自然回复速度+0.02/秒，攻击力+1%"
+      }
     },
     {
       "id": "op_095",
@@ -8657,7 +9817,25 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 2,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<休整期结束时>使已激活的【莱塔尼亚】【精准】层数+3\\6"
+      },
+      "stackRule": {
+        "timing": "prep_end",
+        "spatial": "self",
+        "action": "add_fixed_traits",
+        "targetTraits": [
+          "syn_10",
+          "syn_11"
+        ],
+        "values": [
+          3,
+          6
+        ]
+      }
     },
     {
       "id": "op_096",
@@ -8679,7 +9857,12 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 3,
+      "trait": {
+        "label": "整备能力",
+        "text": "<获得时>获得一\\两件“莱塔尼亚小鼓”"
+      }
     },
     {
       "id": "op_097",
@@ -8762,7 +9945,28 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 4,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<战斗中>攻击范围内每有一名敌人被击倒使已激活的【莱塔尼亚】层数+1\\2（每回合至多叠加14\\28层）"
+      },
+      "stackRule": {
+        "timing": "battle",
+        "spatial": "self",
+        "action": "trigger_fixed_traits",
+        "targetTraits": [
+          "syn_10"
+        ],
+        "perTrigger": [
+          1,
+          2
+        ],
+        "cap": [
+          14,
+          28
+        ]
+      }
     },
     {
       "id": "op_098",
@@ -8853,7 +10057,29 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 5,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<战斗中>攻击范围内每有一名敌人被击倒使已激活的【莱塔尼亚】【聚合】层数+2\\4（每场战斗至多叠加20\\40层）"
+      },
+      "stackRule": {
+        "timing": "battle",
+        "spatial": "self",
+        "action": "trigger_fixed_traits",
+        "targetTraits": [
+          "syn_10",
+          "syn_24"
+        ],
+        "perTrigger": [
+          2,
+          4
+        ],
+        "cap": [
+          20,
+          40
+        ]
+      }
     },
     {
       "id": "op_099",
@@ -8918,7 +10144,28 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 1,
+      "trait": {
+        "label": "单次叠加",
+        "text": "<获得时>【精准】层数+2\\4"
+      },
+      "stackRule": {
+        "timing": "obtain",
+        "spatial": "self",
+        "action": "obtain_grants",
+        "grants": [
+          {
+            "traits": [
+              "syn_11"
+            ],
+            "values": [
+              2,
+              4
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "op_100",
@@ -9012,7 +10259,25 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 5,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<休整期结束时>使已激活的【精准】【助力】层数+10\\20"
+      },
+      "stackRule": {
+        "timing": "prep_end",
+        "spatial": "self",
+        "action": "add_fixed_traits",
+        "targetTraits": [
+          "syn_11",
+          "syn_15"
+        ],
+        "values": [
+          10,
+          20
+        ]
+      }
     },
     {
       "id": "op_101",
@@ -9106,7 +10371,12 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 2,
+      "trait": {
+        "label": "整备能力",
+        "text": "<获得时>获得一件灵巧涡轮手套、精准狙击镜或随身身份牌，重复一次"
+      }
     },
     {
       "id": "op_102",
@@ -9172,7 +10442,21 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 3,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<进入休整期时>使自身及身前一格干员已激活的盟约层数+3\\6"
+      },
+      "stackRule": {
+        "timing": "prep_start",
+        "spatial": "self_and_front1",
+        "action": "add_active_traits",
+        "values": [
+          3,
+          6
+        ]
+      }
     },
     {
       "id": "op_103",
@@ -9296,7 +10580,25 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 4,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<战斗中>每次开启技能时使自身已激活的盟约层数+4\\8（每场战斗至多叠加8\\16层）"
+      },
+      "stackRule": {
+        "timing": "battle",
+        "spatial": "self",
+        "action": "trigger_active_traits",
+        "perTrigger": [
+          4,
+          8
+        ],
+        "cap": [
+          8,
+          16
+        ]
+      }
     },
     {
       "id": "op_104",
@@ -9390,7 +10692,12 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 6,
+      "trait": {
+        "label": "作战能力",
+        "text": "<战斗中>【精准】【迅捷】每叠加5层，本干员攻击力+1\\2%"
+      }
     },
     {
       "id": "op_105",
@@ -9468,7 +10775,29 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 1,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<战斗中>每次开启技能时使已激活的【迅捷】【灵巧】层数+1\\2（每回合至多叠加2\\4层）"
+      },
+      "stackRule": {
+        "timing": "battle",
+        "spatial": "self",
+        "action": "trigger_fixed_traits",
+        "targetTraits": [
+          "syn_12",
+          "syn_13"
+        ],
+        "perTrigger": [
+          1,
+          2
+        ],
+        "cap": [
+          2,
+          4
+        ]
+      }
     },
     {
       "id": "op_106",
@@ -9545,7 +10874,24 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 4,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<休整期结束时>使已激活的【迅捷】层数+12\\24"
+      },
+      "stackRule": {
+        "timing": "prep_end",
+        "spatial": "self",
+        "action": "add_fixed_traits",
+        "targetTraits": [
+          "syn_12"
+        ],
+        "values": [
+          12,
+          24
+        ]
+      }
     },
     {
       "id": "op_107",
@@ -9611,7 +10957,12 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 2,
+      "trait": {
+        "label": "整备能力",
+        "text": "<售出时>下回合额外获得1\\2资金"
+      }
     },
     {
       "id": "op_108",
@@ -9637,7 +10988,21 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 3,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<进入休整期时>使自身及身后一格干员已激活的盟约层数+3\\6"
+      },
+      "stackRule": {
+        "timing": "prep_start",
+        "spatial": "self_and_back1",
+        "action": "add_active_traits",
+        "values": [
+          3,
+          6
+        ]
+      }
     },
     {
       "id": "op_109",
@@ -9785,7 +11150,28 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 5,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<休整期结束时>本回合每消耗3资金，使已激活的【奥术】层数+2\\4（每回合至多叠加18\\36层）"
+      },
+      "stackRule": {
+        "timing": "prep_end",
+        "spatial": "self",
+        "action": "trigger_fixed_traits",
+        "targetTraits": [
+          "syn_25"
+        ],
+        "perTrigger": [
+          2,
+          4
+        ],
+        "cap": [
+          18,
+          36
+        ]
+      }
     },
     {
       "id": "op_110",
@@ -9897,7 +11283,28 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 6,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<战斗中>攻击范围内每有一名敌人陷入恐惧使已激活的【迅捷】层数+4\\8（每回合至多叠加20\\40层）"
+      },
+      "stackRule": {
+        "timing": "battle",
+        "spatial": "self",
+        "action": "trigger_fixed_traits",
+        "targetTraits": [
+          "syn_12"
+        ],
+        "perTrigger": [
+          4,
+          8
+        ],
+        "cap": [
+          20,
+          40
+        ]
+      }
     },
     {
       "id": "op_111",
@@ -10009,7 +11416,25 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 1,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<休整期结束时>使已激活的【奥术】【灵巧】层数+1\\2"
+      },
+      "stackRule": {
+        "timing": "prep_end",
+        "spatial": "self",
+        "action": "add_fixed_traits",
+        "targetTraits": [
+          "syn_25",
+          "syn_13"
+        ],
+        "values": [
+          1,
+          2
+        ]
+      }
     },
     {
       "id": "op_112",
@@ -10075,7 +11500,25 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 4,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<战斗开始时>使身前一格干员获得特质“<开启技能时>使自身已激活的盟约层数+1\\2（每回合至多叠加7\\14层）”"
+      },
+      "stackRule": {
+        "timing": "battle",
+        "spatial": "front1",
+        "action": "grant_skill_stack",
+        "perTrigger": [
+          1,
+          2
+        ],
+        "cap": [
+          7,
+          14
+        ]
+      }
     },
     {
       "id": "op_113",
@@ -10124,7 +11567,28 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 1,
+      "trait": {
+        "label": "单次叠加",
+        "text": "<获得时>【灵巧】层数+2\\4"
+      },
+      "stackRule": {
+        "timing": "obtain",
+        "spatial": "self",
+        "action": "obtain_grants",
+        "grants": [
+          {
+            "traits": [
+              "syn_13"
+            ],
+            "values": [
+              2,
+              4
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "op_114",
@@ -10234,7 +11698,25 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 2,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<战斗中>每次开启技能时使自身已激活的盟约层数+3\\6（每回合至多叠加6\\12层）"
+      },
+      "stackRule": {
+        "timing": "battle",
+        "spatial": "self",
+        "action": "trigger_active_traits",
+        "perTrigger": [
+          3,
+          6
+        ],
+        "cap": [
+          6,
+          12
+        ]
+      }
     },
     {
       "id": "op_115",
@@ -10264,7 +11746,21 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 6,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<休整期结束时>使自身以及身前一格干员已激活的盟约层数+9\\18"
+      },
+      "stackRule": {
+        "timing": "prep_end",
+        "spatial": "self_and_front1",
+        "action": "add_active_traits",
+        "values": [
+          9,
+          18
+        ]
+      }
     },
     {
       "id": "op_116",
@@ -10332,7 +11828,21 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 5,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<休整期结束时>使自身已激活的盟约层数+12\\24"
+      },
+      "stackRule": {
+        "timing": "prep_end",
+        "spatial": "self",
+        "action": "add_active_traits",
+        "values": [
+          12,
+          24
+        ]
+      }
     },
     {
       "id": "op_117",
@@ -10353,7 +11863,24 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 2,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<休整期结束时>使已激活的【坚守】层数+4\\8"
+      },
+      "stackRule": {
+        "timing": "prep_end",
+        "spatial": "self",
+        "action": "add_fixed_traits",
+        "targetTraits": [
+          "syn_14"
+        ],
+        "values": [
+          4,
+          8
+        ]
+      }
     },
     {
       "id": "op_118",
@@ -10379,7 +11906,29 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 1,
+      "trait": {
+        "label": "单次叠加",
+        "text": "<获得时>【坚守】【不屈】层数+1\\2"
+      },
+      "stackRule": {
+        "timing": "obtain",
+        "spatial": "self",
+        "action": "obtain_grants",
+        "grants": [
+          {
+            "traits": [
+              "syn_14",
+              "syn_20"
+            ],
+            "values": [
+              1,
+              2
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "op_119",
@@ -10405,7 +11954,25 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 3,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<休整期结束时>同一行每有1名干员，使已激活的【坚守】【助力】层数+2\\4"
+      },
+      "stackRule": {
+        "timing": "prep_end",
+        "spatial": "self",
+        "action": "add_fixed_traits",
+        "targetTraits": [
+          "syn_14",
+          "syn_15"
+        ],
+        "values": [
+          2,
+          4
+        ]
+      }
     },
     {
       "id": "op_120",
@@ -10665,7 +12232,17 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 5,
+      "trait": {
+        "label": "特异化",
+        "text": "身前一格干员若为“休整期结束时”特质，本干员的特质与其相同"
+      },
+      "stackRule": {
+        "timing": "prep_end",
+        "spatial": "front1",
+        "action": "copy_prep_end"
+      }
     },
     {
       "id": "op_121",
@@ -10695,7 +12272,12 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 6,
+      "trait": {
+        "label": "整备能力",
+        "text": "<进入休整期时>若同一行至少有三名干员，获得一名当前人数最多盟约的干员"
+      }
     },
     {
       "id": "op_122",
@@ -10807,7 +12389,12 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 2,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<休整期结束时>使当前已激活且层数最多的盟约层数+2\\4（此干员在整备区也生效）"
+      }
     },
     {
       "id": "op_123",
@@ -10888,7 +12475,12 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 4,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<休整期结束时>使整备区每名干员已激活的盟约层数+1\\2"
+      }
     },
     {
       "id": "op_124",
@@ -10969,7 +12561,12 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 1,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<休整期结束时>使当前已激活且层数最多的盟约层数+1\\2（此干员在整备区也生效）"
+      }
     },
     {
       "id": "op_125",
@@ -11060,7 +12657,21 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 2,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<休整期结束时>使自身及身前一格干员已激活的盟约层数+2\\4"
+      },
+      "stackRule": {
+        "timing": "prep_end",
+        "spatial": "self_and_front1",
+        "action": "add_active_traits",
+        "values": [
+          2,
+          4
+        ]
+      }
     },
     {
       "id": "op_126",
@@ -11167,7 +12778,24 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 4,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<休整期结束时><休整期开始时>使已激活的【远见】层数+3\\6"
+      },
+      "stackRule": {
+        "timing": "prep_end",
+        "spatial": "self",
+        "action": "add_fixed_traits",
+        "targetTraits": [
+          "syn_16"
+        ],
+        "values": [
+          3,
+          6
+        ]
+      }
     },
     {
       "id": "op_127",
@@ -11357,7 +12985,37 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 6,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<获得时>【奥术】层数+10\\20，【远见】层数+5\\10<战斗中>【奥术】【远见】每叠加3层，本干员攻击速度+1\\2"
+      },
+      "stackRule": {
+        "timing": "obtain",
+        "spatial": "self",
+        "action": "obtain_grants",
+        "grants": [
+          {
+            "traits": [
+              "syn_25"
+            ],
+            "values": [
+              10,
+              20
+            ]
+          },
+          {
+            "traits": [
+              "syn_16"
+            ],
+            "values": [
+              5,
+              10
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "op_128",
@@ -11382,7 +13040,12 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 2,
+      "trait": {
+        "label": "作战能力",
+        "text": "只需两名本干员即可合成精锐"
+      }
     },
     {
       "id": "op_129",
@@ -11562,7 +13225,29 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 6,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<战斗中>攻击范围内每有一名敌人被击倒使已激活的【聚合】【奇迹】层数+1\\2（每回合至多叠加12\\24层）"
+      },
+      "stackRule": {
+        "timing": "battle",
+        "spatial": "self",
+        "action": "trigger_fixed_traits",
+        "targetTraits": [
+          "syn_24",
+          "syn_17"
+        ],
+        "perTrigger": [
+          1,
+          2
+        ],
+        "cap": [
+          12,
+          24
+        ]
+      }
     },
     {
       "id": "op_130",
@@ -11607,7 +13292,12 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 3,
+      "trait": {
+        "label": "整备能力",
+        "text": "<售出时>进行一次I\\V阶干员的免费特殊招募本干员合成为精锐状态后，上述特殊招募变为V阶干员"
+      }
     },
     {
       "id": "op_131",
@@ -11742,7 +13432,21 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 5,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<战斗中>身前一格干员提升盟约层数时，每次提升的层数额外+1\\2（不受叠层上限影响）"
+      },
+      "stackRule": {
+        "timing": "battle",
+        "spatial": "front1",
+        "action": "bonus_per_trigger",
+        "values": [
+          1,
+          2
+        ]
+      }
     },
     {
       "id": "op_132",
@@ -11811,7 +13515,28 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 2,
+      "trait": {
+        "label": "单次叠加",
+        "text": "<获得时>【投资人】层数+4\\8"
+      },
+      "stackRule": {
+        "timing": "obtain",
+        "spatial": "self",
+        "action": "obtain_grants",
+        "grants": [
+          {
+            "traits": [
+              "syn_18"
+            ],
+            "values": [
+              4,
+              8
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "op_133",
@@ -11876,7 +13601,28 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 5,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<休整期结束时>本回合每获得过一名干员，使已激活的【投资人】层数+2\\4（每回合至多叠加16\\32层）"
+      },
+      "stackRule": {
+        "timing": "prep_end",
+        "spatial": "self",
+        "action": "trigger_fixed_traits",
+        "targetTraits": [
+          "syn_18"
+        ],
+        "perTrigger": [
+          2,
+          4
+        ],
+        "cap": [
+          16,
+          32
+        ]
+      }
     },
     {
       "id": "op_134",
@@ -11937,7 +13683,12 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 4,
+      "trait": {
+        "label": "作战能力",
+        "text": "<战斗中>造成的伤害变为弱点伤害（根据敌人的防御力与法术抗性变换伤害类型）"
+      }
     },
     {
       "id": "op_135",
@@ -11962,7 +13713,12 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 1,
+      "trait": {
+        "label": "作战能力",
+        "text": "<战斗中>攻击力和生命上限+25\\50%，造成的伤害变为弱点伤害（根据敌人的防御力与法术抗性变换伤害类型）"
+      }
     },
     {
       "id": "op_136",
@@ -12020,7 +13776,12 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 3,
+      "trait": {
+        "label": "整备能力",
+        "text": "<售出时>随机获得一名当前人数最多盟约的干员（不高于当前调度中心等级；无法获得自身）"
+      }
     },
     {
       "id": "op_137",
@@ -12045,7 +13806,28 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 4,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<战斗中>部署时使已激活的【突袭】层数+4\\8（每回合至多叠加16\\32层）"
+      },
+      "stackRule": {
+        "timing": "battle",
+        "spatial": "self",
+        "action": "trigger_fixed_traits",
+        "targetTraits": [
+          "syn_19"
+        ],
+        "perTrigger": [
+          4,
+          8
+        ],
+        "cap": [
+          16,
+          32
+        ]
+      }
     },
     {
       "id": "op_138",
@@ -12080,7 +13862,12 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 2,
+      "trait": {
+        "label": "整备能力",
+        "text": "售出价格为2\\4"
+      }
     },
     {
       "id": "op_139",
@@ -12106,7 +13893,29 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 6,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<战斗中>部署时使已激活的【突袭】【不屈】层数+4\\8（每回合至多叠加16\\32层）"
+      },
+      "stackRule": {
+        "timing": "battle",
+        "spatial": "self",
+        "action": "trigger_fixed_traits",
+        "targetTraits": [
+          "syn_19",
+          "syn_20"
+        ],
+        "perTrigger": [
+          4,
+          8
+        ],
+        "cap": [
+          16,
+          32
+        ]
+      }
     },
     {
       "id": "op_140",
@@ -12131,7 +13940,12 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 2,
+      "trait": {
+        "label": "整备能力",
+        "text": "<休整期结束时>自身售出价格+1\\2（自身售出价格至多为3\\6）"
+      }
     },
     {
       "id": "op_141",
@@ -12156,7 +13970,28 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 3,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<战斗中>自身被击倒或与傀儡发生替换时使已激活的【不屈】层数+2\\4（每回合至多叠加10\\20层）"
+      },
+      "stackRule": {
+        "timing": "battle",
+        "spatial": "self",
+        "action": "trigger_fixed_traits",
+        "targetTraits": [
+          "syn_20"
+        ],
+        "perTrigger": [
+          2,
+          4
+        ],
+        "cap": [
+          10,
+          20
+        ]
+      }
     },
     {
       "id": "op_142",
@@ -12315,7 +14150,12 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 6,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<休整期结束时>使已激活的核心盟约层数+10\\20"
+      }
     },
     {
       "id": "op_143",
@@ -12336,7 +14176,12 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "ground"
+      "deployType": "ground",
+      "lv": 1,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<休整期结束时>使已激活的附加盟约层数+1（此干员在整备区也生效）"
+      }
     },
     {
       "id": "op_144",
@@ -12484,7 +14329,12 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 4,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<战斗结束时>每有一名存活的我方干员，使自身已激活的盟约层数+1\\2"
+      }
     },
     {
       "id": "op_145",
@@ -12591,7 +14441,21 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 5,
+      "trait": {
+        "label": "持续叠加",
+        "text": "<战斗中>周围八格干员每场战斗的叠层上限+30\\60%"
+      },
+      "stackRule": {
+        "timing": "battle",
+        "spatial": "around8",
+        "action": "cap_percent",
+        "values": [
+          30,
+          60
+        ]
+      }
     },
     {
       "id": "op_146",
@@ -12656,7 +14520,12 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 6,
+      "trait": {
+        "label": "整备能力",
+        "text": "<获得时>获得一\\两个“变形同构体”"
+      }
     },
     {
       "id": "op_147",
@@ -13065,7 +14934,12 @@ window.GAME_CONFIG = {
           ]
         }
       ],
-      "deployType": "any"
+      "deployType": "any",
+      "lv": 1,
+      "trait": {
+        "label": "整备能力",
+        "text": "<售出时>下回合额外获得1\\2资金"
+      }
     },
     {
       "id": "op_150",

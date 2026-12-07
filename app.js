@@ -35,10 +35,17 @@
 
     // 右侧与棋盘叠加状态
     hoveredTraitId: null,
+    hoveredCellKey: null,
     showInactiveSynergies: false,
     showAllRanges: false,
     maxPieces: 8, // 8 或 9
     customTiers: {}, // traitId -> [{ level, count, label }]
+    phaseFilter: {
+      obtain: false,
+      prep_start: false,
+      battle: true,
+      prep_end: false
+    },
 
     // 棋盘缩放与平移
     boardZoom: 1,
@@ -63,9 +70,9 @@
 
     // 布局尺寸与收起状态
     layout: {
-      leftWidth: 300,
-      rightWidth: 290,
-      bottomHeight: 132,
+      leftWidth: 268,
+      rightWidth: 256,
+      bottomHeight: 146,
       leftCollapsed: false,
       rightCollapsed: false,
       bottomCollapsed: false,
@@ -145,6 +152,7 @@
     btnCap8: $('btnCap8'),
     btnCap9: $('btnCap9'),
     btnNextMap: $('btnNextMap'),
+    btnToggleAllStage: $('btnToggleAllStage'),
     btnToggleRefMap: $('btnToggleRefMap'),
     btnResetView: $('btnResetView'),
     btnClearPieces: $('btnClearPieces'),
@@ -152,7 +160,9 @@
     topStageDock: $('topStageDock'),
     btnToggleTopBar: $('btnToggleTopBar'),
     boardViewport: $('boardViewport'),
+    boardTransformWrap: $('boardTransformWrap'),
     boardGrid: $('boardGrid'),
+    boardLinkOverlay: $('boardLinkOverlay'),
 
     refPipWindow: $('refPipWindow'),
     refPipHeader: $('refPipHeader'),
@@ -178,6 +188,10 @@
     equipEditorGrid: $('equipEditorGrid'),
 
     synergyActiveList: $('synergyActiveList'),
+    chkPhaseObtain: $('chkPhaseObtain'),
+    chkPhasePrepStart: $('chkPhasePrepStart'),
+    chkPhaseBattle: $('chkPhaseBattle'),
+    chkPhasePrepEnd: $('chkPhasePrepEnd'),
     synergyInactiveWrap: $('synergyInactiveWrap'),
     btnToggleInactiveSynergies: $('btnToggleInactiveSynergies'),
     inactiveSynergyLabel: $('inactiveSynergyLabel'),
@@ -188,6 +202,8 @@
     inspectorBody: $('inspectorBody'),
     inspPieceName: $('inspPieceName'),
     inspPiecePos: $('inspPiecePos'),
+    btnStage1: $('btnStage1'),
+    btnStage2: $('btnStage2'),
     inspTraits: $('inspTraits'),
     inspBanWarning: $('inspBanWarning'),
     btnRemovePiece: $('btnRemovePiece'),
@@ -197,6 +213,12 @@
     selectWeapon: $('selectWeapon'),
     selectTransferItem: $('selectTransferItem'),
     transferStatus: $('transferStatus'),
+    inspTraitBox: $('inspTraitBox'),
+    inspTraitLabel: $('inspTraitLabel'),
+    inspTraitText: $('inspTraitText'),
+    triggerControlWrap: $('triggerControlWrap'),
+    inputTriggerRange: $('inputTriggerRange'),
+    triggerCountLabel: $('triggerCountLabel'),
     toast: $('toast')
   };
 
@@ -375,7 +397,331 @@
     return CFG.traits[traitId]?.tiers || [{ level: 1, count: 3, label: '基础' }, { level: 2, count: 5, label: '加强' }];
   }
 
-  // 计算全局盟约（同名棋子只计 1 次）
+  // 格式化特质文本：按 1/2 阶段直接显示当前阶段数字
+  function formatTraitText(text, stage) {
+    if (!text) return '';
+    const idx = stage === 2 ? 1 : 0;
+    return text.replace(/(\d+)\\(\d+)/g, (_, a, b) => (idx === 1 ? b : a));
+  }
+
+  // 相对方向坐标偏移（面向 dir 时，前 step 格）
+  function stepInDir(r, c, dir, step) {
+    if (dir === 'up') return [r - step, c];
+    if (dir === 'down') return [r + step, c];
+    if (dir === 'left') return [r, c - step];
+    return [r, c + step]; // right
+  }
+
+  function inBounds(r, c) {
+    return r >= 0 && r < state.rows && c >= 0 && c < state.cols;
+  }
+
+  // 获取某格棋子的指向目标与周围影响区（用于连线可视化 & 计算）
+  function getPieceSpatialInfo(key) {
+    const placed = state.placedPieces[key];
+    if (!placed) return { links: [], zoneCells: [] };
+    const def = getPieceDef(placed.pieceId);
+    const rule = def?.stackRule;
+    if (!rule) return { links: [], zoneCells: [] };
+
+    const [r, c] = key.split(',').map(Number);
+    const stage = placed.stage === 2 ? 2 : 1;
+    const links = [];
+    const zoneCells = [];
+
+    const addLink = (tr, tc, label, checkFn) => {
+      if (!inBounds(tr, tc)) return;
+      const tk = cellKey(tr, tc);
+      const targetPlaced = state.placedPieces[tk];
+      const active = Boolean(targetPlaced) && (checkFn ? checkFn(targetPlaced) : true);
+      links.push({ fromKey: key, toKey: tk, active, label });
+    };
+
+    if (rule.spatial === 'front1' || rule.spatial === 'self_and_front1') {
+      const [tr, tc] = stepInDir(r, c, placed.dir, 1);
+      addLink(tr, tc, '身前1格', (tp) => {
+        if (rule.action === 'copy_prep_end') {
+          const td = getPieceDef(tp.pieceId);
+          return td?.stackRule?.timing === 'prep_end';
+        }
+        if (rule.filterTraits) {
+          const ev = evaluatePieceTraits(tp);
+          return ev.all.some((t) => rule.filterTraits.includes(t));
+        }
+        return true;
+      });
+    } else if (rule.spatial === 'front1_2') {
+      const steps = stage === 2 ? [1, 2] : [1];
+      steps.forEach((s) => {
+        const [tr, tc] = stepInDir(r, c, placed.dir, s);
+        addLink(tr, tc, `身前${s}格`, (tp) => {
+          const td = getPieceDef(tp.pieceId);
+          return td?.stackRule?.timing === 'obtain';
+        });
+      });
+    } else if (rule.spatial === 'self_and_back1') {
+      const [tr, tc] = stepInDir(r, c, placed.dir, -1);
+      addLink(tr, tc, '身后1格');
+    }
+
+    const zoneType = rule.zone || (rule.spatial === 'around8' ? 'around8' : rule.spatial === 'around4' ? 'around4' : null);
+    if (zoneType === 'around4') {
+      [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(([dr, dc]) => {
+        if (inBounds(r + dr, c + dc)) zoneCells.push(cellKey(r + dr, c + dc));
+      });
+    } else if (zoneType === 'around8') {
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          if (dr === 0 && dc === 0) continue;
+          if (inBounds(r + dr, c + dc)) zoneCells.push(cellKey(r + dr, c + dc));
+        }
+      }
+    }
+
+    return { links, zoneCells };
+  }
+
+  // 计算四时期叠层（返回每个盟约的 { obtain, prep_start, battle, prep_end, total, details } + 每个棋子的最终触发上限信息）
+  function calculateStacks(activeTraitIdsSet) {
+    const byTrait = {};
+    Object.keys(CFG.traits).forEach((tId) => {
+      byTrait[tId] = { obtain: 0, prep_start: 0, battle: 0, prep_end: 0, details: [] };
+    });
+
+    const addStack = (traitId, phase, amount, sourceText, requireActive = true) => {
+      if (!amount || amount <= 0 || !byTrait[traitId]) return;
+      if (requireActive && !activeTraitIdsSet.has(traitId)) return;
+      byTrait[traitId][phase] += amount;
+      byTrait[traitId].details.push({ phase, amount, source: sourceText });
+    };
+
+    const entries = Object.entries(state.placedPieces);
+
+    // 1. 先收集全局/空间战斗期增益（Mon3tr, 凛御银灰, 薇薇安娜, 华法琳, 阿米娅）
+    const capPctBonus = {}; // cellKey -> percent
+    const capFlatBonus = {}; // cellKey -> flat
+    const amiyaBonus = {}; // cellKey -> extra per trigger
+    const warfarinGrant = {}; // cellKey -> { perTrigger, cap, source }
+
+    entries.forEach(([k, p]) => {
+      const def = getPieceDef(p.pieceId);
+      const rule = def?.stackRule;
+      if (!rule) return;
+      const st = p.stage === 2 ? 1 : 0;
+      const [r, c] = k.split(',').map(Number);
+
+      if (rule.action === 'cap_percent' && rule.spatial === 'around8') {
+        const pct = rule.values[st];
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            if (dr === 0 && dc === 0) continue;
+            const tk = cellKey(r + dr, c + dc);
+            if (state.placedPieces[tk]) capPctBonus[tk] = (capPctBonus[tk] || 0) + pct;
+          }
+        }
+      } else if (rule.action === 'cap_percent' && rule.spatial === 'self_and_front1') {
+        const pct = rule.values[st];
+        const [fr, fc] = stepInDir(r, c, p.dir, 1);
+        [k, cellKey(fr, fc)].forEach((tk) => {
+          const tp = state.placedPieces[tk];
+          if (!tp) return;
+          const ev = evaluatePieceTraits(tp);
+          if (!rule.filterTraits || ev.all.some((t) => rule.filterTraits.includes(t))) {
+            capPctBonus[tk] = (capPctBonus[tk] || 0) + pct;
+          }
+        });
+      } else if (rule.action === 'cap_flat' && rule.spatial === 'board_same_trait') {
+        const flat = rule.values[st];
+        const myTraits = evaluatePieceTraits(p).all;
+        entries.forEach(([tk, tp]) => {
+          if (tk === k) return;
+          const ev = evaluatePieceTraits(tp);
+          if (ev.all.some((t) => myTraits.includes(t))) {
+            capFlatBonus[tk] = (capFlatBonus[tk] || 0) + flat;
+          }
+        });
+      } else if (rule.action === 'bonus_per_trigger' && rule.spatial === 'front1') {
+        const [fr, fc] = stepInDir(r, c, p.dir, 1);
+        const tk = cellKey(fr, fc);
+        if (state.placedPieces[tk]) amiyaBonus[tk] = (amiyaBonus[tk] || 0) + rule.values[st];
+      } else if (rule.action === 'grant_skill_stack' && rule.spatial === 'front1') {
+        const [fr, fc] = stepInDir(r, c, p.dir, 1);
+        const tk = cellKey(fr, fc);
+        if (state.placedPieces[tk]) {
+          warfarinGrant[tk] = { perTrigger: rule.perTrigger[st], cap: rule.cap[st], source: def.name };
+        }
+      }
+    });
+
+    // 记录每个棋子的触发次数上限信息（供底部滑块使用）
+    const pieceTriggerMeta = {};
+
+    // 辅助：执行一次“获得时”效果
+    const runObtainRule = (targetKey, phase, labelPrefix) => {
+      const tp = state.placedPieces[targetKey];
+      if (!tp) return;
+      const tdef = getPieceDef(tp.pieceId);
+      const trule = tdef?.stackRule;
+      if (!trule || trule.timing !== 'obtain') return;
+      const tst = tp.stage === 2 ? 1 : 0;
+      const src = `${labelPrefix}${tdef.name}`;
+      if (trule.action === 'obtain_grants') {
+        trule.grants.forEach((g) => {
+          const v = g.values[tst];
+          g.traits.forEach((tid) => addStack(tid, phase, v, src, false));
+        });
+      } else if (trule.action === 'obtain_self_traits') {
+        const v = trule.values[tst];
+        evaluatePieceTraits(tp).all.forEach((tid) => addStack(tid, phase, v, src, false));
+      }
+    };
+
+    // 辅助：执行一次“休整期结束时”效果（支持塞雷娅按自身阶段复制）
+    const runPrepEndRule = (ownerKey, ruleDef, stageIdx, srcName) => {
+      const owner = state.placedPieces[ownerKey];
+      if (!owner || !ruleDef) return;
+      const [r, c] = ownerKey.split(',').map(Number);
+
+      if (ruleDef.action === 'add_active_traits') {
+        const val = ruleDef.values[stageIdx];
+        const targets = [ownerKey];
+        if (ruleDef.spatial === 'self_and_front1') {
+          const [fr, fc] = stepInDir(r, c, owner.dir, 1);
+          if (state.placedPieces[cellKey(fr, fc)]) targets.push(cellKey(fr, fc));
+        }
+        targets.forEach((tk) => {
+          const tp = state.placedPieces[tk];
+          if (!tp) return;
+          evaluatePieceTraits(tp).all.forEach((tid) => addStack(tid, 'prep_end', val, srcName, true));
+        });
+      } else if (ruleDef.action === 'add_fixed_traits') {
+        const val = ruleDef.values[stageIdx];
+        ruleDef.targetTraits.forEach((tid) => addStack(tid, 'prep_end', val, srcName, true));
+      } else if (ruleDef.action === 'add_per_count') {
+        let cnt = 0;
+        if (ruleDef.spatial === 'board_equipped') {
+          cnt = entries.filter(([, ep]) => Boolean(ep.weaponId || ep.itemId)).length;
+        } else if (ruleDef.spatial === 'board_vic_tiers') {
+          const vicId = Object.values(CFG.traits).find((t) => t.name === '维多利亚')?.id;
+          const lvs = new Set();
+          entries.forEach(([, ep]) => {
+            if (evaluatePieceTraits(ep).all.includes(vicId)) {
+              const ed = getPieceDef(ep.pieceId);
+              if (ed?.lv) lvs.add(ed.lv);
+            }
+          });
+          cnt = lvs.size;
+        }
+        const total = cnt * ruleDef.perUnit[stageIdx];
+        ruleDef.targetTraits.forEach((tid) => addStack(tid, 'prep_end', total, `${srcName}(×${cnt})`, true));
+      }
+    };
+
+    // 2. 遍历场上所有棋子计算四时期叠层
+    entries.forEach(([k, p]) => {
+      const def = getPieceDef(p.pieceId);
+      const rule = def?.stackRule;
+      const st = p.stage === 2 ? 1 : 0;
+      const [r, c] = k.split(',').map(Number);
+
+      // 获得时
+      if (rule && rule.timing === 'obtain') {
+        runObtainRule(k, 'obtain', '');
+      }
+
+      // 进入休整期
+      if (rule && rule.timing === 'prep_start') {
+        if (rule.action === 'trigger_obtain' && rule.spatial === 'front1_2') {
+          const steps = p.stage === 2 ? [1, 2] : [1];
+          steps.forEach((s) => {
+            const [fr, fc] = stepInDir(r, c, p.dir, s);
+            runObtainRule(cellKey(fr, fc), 'prep_start', `${def.name}触发`);
+          });
+        } else if (rule.action === 'add_active_traits') {
+          const val = rule.values[st];
+          const targets = [k];
+          if (rule.spatial === 'self_and_front1') {
+            const [fr, fc] = stepInDir(r, c, p.dir, 1);
+            if (state.placedPieces[cellKey(fr, fc)]) targets.push(cellKey(fr, fc));
+          } else if (rule.spatial === 'self_and_back1') {
+            const [br, bc] = stepInDir(r, c, p.dir, -1);
+            if (state.placedPieces[cellKey(br, bc)]) targets.push(cellKey(br, bc));
+          }
+          targets.forEach((tk) => {
+            const tp = state.placedPieces[tk];
+            if (!tp) return;
+            evaluatePieceTraits(tp).all.forEach((tid) => addStack(tid, 'prep_start', val, def.name, true));
+          });
+        } else if (rule.action === 'add_fixed_traits') {
+          const val = rule.values[st];
+          rule.targetTraits.forEach((tid) => addStack(tid, 'prep_start', val, def.name, true));
+        }
+      }
+
+      // 休整期结束
+      if (rule && rule.timing === 'prep_end') {
+        if (rule.action === 'copy_prep_end') {
+          const [fr, fc] = stepInDir(r, c, p.dir, 1);
+          const fk = cellKey(fr, fc);
+          const fp = state.placedPieces[fk];
+          const fdef = fp ? getPieceDef(fp.pieceId) : null;
+          if (fdef?.stackRule?.timing === 'prep_end' && fdef.stackRule.action !== 'copy_prep_end') {
+            runPrepEndRule(k, fdef.stackRule, st, `${def.name}(复制${fdef.name})`);
+          }
+        } else if (rule.action === 'trigger_fixed_traits' || rule.action === 'trigger_active_traits') {
+          const per = rule.perTrigger[st];
+          const cap = rule.cap[st];
+          const maxTr = Math.max(1, Math.ceil(cap / per));
+          const usedTr = p.triggerCount == null ? maxTr : Math.min(maxTr, Math.max(0, p.triggerCount));
+          pieceTriggerMeta[k] = { maxTriggers: maxTr, usedTriggers: usedTr, perTrigger: per, finalCap: cap };
+          const total = Math.min(usedTr * per, cap);
+          const tids = rule.action === 'trigger_fixed_traits' ? rule.targetTraits : evaluatePieceTraits(p).all;
+          tids.forEach((tid) => addStack(tid, 'prep_end', total, `${def.name}(${usedTr}次)`, true));
+        } else {
+          runPrepEndRule(k, rule, st, def.name);
+        }
+      }
+
+      // 战斗中（含可调触发次数 + 上限加成 + 阿米娅加成 + 华法琳赋予）
+      const hasOwnBattleTrigger = rule && rule.timing === 'battle' && (rule.action === 'trigger_fixed_traits' || rule.action === 'trigger_active_traits');
+      const wf = warfarinGrant[k];
+
+      if (hasOwnBattleTrigger || wf) {
+        const per = hasOwnBattleTrigger ? rule.perTrigger[st] : wf.perTrigger;
+        const baseCap = hasOwnBattleTrigger ? rule.cap[st] : wf.cap;
+        const pct = capPctBonus[k] || 0;
+        const flat = capFlatBonus[k] || 0;
+        const finalCap = Math.floor(baseCap * (1 + pct / 100)) + flat;
+        const maxTr = Math.max(1, Math.ceil(finalCap / per));
+        const usedTr = p.triggerCount == null ? maxTr : Math.min(maxTr, Math.max(0, p.triggerCount));
+        pieceTriggerMeta[k] = { maxTriggers: maxTr, usedTriggers: usedTr, perTrigger: per, finalCap };
+
+        const baseStacks = Math.min(usedTr * per, finalCap);
+        const extraAmiya = usedTr * (amiyaBonus[k] || 0);
+        const total = baseStacks + extraAmiya;
+        const srcLabel = `${def.name}${!hasOwnBattleTrigger && wf ? `(${wf.source}赋予)` : ''}(${usedTr}次${extraAmiya ? `+阿米娅${extraAmiya}` : ''})`;
+
+        if (hasOwnBattleTrigger && rule.action === 'trigger_fixed_traits') {
+          rule.targetTraits.forEach((tid) => addStack(tid, 'battle', total, srcLabel, true));
+        } else {
+          const targets = [k];
+          if (hasOwnBattleTrigger && rule.spatial === 'self_and_back1') {
+            const [br, bc] = stepInDir(r, c, p.dir, -1);
+            if (state.placedPieces[cellKey(br, bc)]) targets.push(cellKey(br, bc));
+          }
+          targets.forEach((tk) => {
+            const tp = state.placedPieces[tk];
+            if (!tp) return;
+            evaluatePieceTraits(tp).all.forEach((tid) => addStack(tid, 'battle', total, srcLabel, true));
+          });
+        }
+      }
+    });
+
+    return { byTrait, pieceTriggerMeta };
+  }
+
+  // 计算全局盟约（同名棋子只计 1 次）+ 附带四时期叠层统计
   function calculateSynergies() {
     const traitPieceSets = {};
     Object.keys(CFG.traits).forEach((tId) => { traitPieceSets[tId] = new Set(); });
@@ -387,6 +733,7 @@
       });
     });
 
+    const activeSet = new Set();
     const results = Object.values(CFG.traits).map((trait) => {
       const count = traitPieceSets[trait.id].size;
       const tiers = getTraitTiers(trait.id);
@@ -394,7 +741,15 @@
       for (const tier of tiers) {
         if (count >= tier.count) activeTier = tier;
       }
+      if (activeTier) activeSet.add(trait.id);
       return { trait, tiers, count, activeTier, level: activeTier ? activeTier.level : 0 };
+    });
+
+    const stackData = calculateStacks(activeSet);
+    state.lastPieceTriggerMeta = stackData.pieceTriggerMeta;
+
+    results.forEach((res) => {
+      res.stacks = stackData.byTrait[res.trait.id];
     });
 
     results.sort((a, b) => {
@@ -644,6 +999,9 @@
       const card = document.createElement('div');
       card.className = 'piece-card' + (isSelected ? ' selected' : '');
       card.draggable = state.mode === 'deploy';
+      if (piece.trait) {
+        card.title = `${piece.name} [${piece.trait.label}]：${piece.trait.text}`;
+      }
 
       const traitsHtml = piece.traits
         .map((tId) => {
@@ -889,12 +1247,24 @@
           }
 
           const token = document.createElement('div');
-          token.className = 'piece-token' + (bannedList.length > 0 ? ' has-banned' : '');
+          const isStage2 = placed.stage === 2;
+          token.className = 'piece-token' + (bannedList.length > 0 ? ' has-banned' : '') + (isStage2 ? ' stage-2' : '');
           const traitNames = evalRes.all.map((id) => CFG.traits[id]?.name || id).join(' / ');
-          token.title = `${def ? def.name : placed.pieceId}｜盟约：${traitNames}${bannedList.length > 0 ? '（含已禁用盟约）' : ''}`;
+          const skillTip = def?.trait ? `\n[${def.trait.label}] ${formatTraitText(def.trait.text, isStage2 ? 2 : 1)}` : '';
+          token.title = `${def ? def.name : placed.pieceId} (${isStage2 ? '2阶' : '1阶'})｜盟约：${traitNames}${bannedList.length > 0 ? '（含已禁用盟约）' : ''}${skillTip}`;
 
           if (state.mode === 'deploy') {
             token.draggable = true;
+            token.addEventListener('mouseenter', () => {
+              state.hoveredCellKey = key;
+              renderLinkOverlay();
+            });
+            token.addEventListener('mouseleave', () => {
+              if (state.hoveredCellKey === key) {
+                state.hoveredCellKey = null;
+                renderLinkOverlay();
+              }
+            });
             token.addEventListener('dragstart', (e) => {
               state.dragPayload = { type: 'board', fromKey: key };
               state.selectedCellKey = key;
@@ -914,6 +1284,7 @@
 
           token.innerHTML = `
             ${bannedList.length > 0 ? '<span class="piece-ban-badge" title="该棋子所属盟约已被禁用">禁</span>' : ''}
+            ${isStage2 ? '<span class="piece-stage-badge">2阶</span>' : ''}
             <div class="piece-name-col">${def ? def.name : placed.pieceId}</div>
             <div class="piece-center-col">
               ${pieceImg ? `<img class="piece-center-img" src="${pieceImg}" alt="" />` : `<span class="piece-center-placeholder">${(def?.name || '?').slice(-1)}</span>`}
@@ -975,11 +1346,86 @@
     const overCap = pieceCount > state.maxPieces;
     el.boardMetaText.textContent = `${state.rows}×${state.cols} · ${pieceCount}/${state.maxPieces} 人${overCap ? ' (超出上限)' : ''}`;
     el.boardMetaText.classList.toggle('over-cap', overCap);
+    updateToggleAllStageBtn();
     applyBoardTransform();
+    renderLinkOverlay();
+  }
+
+  function updateToggleAllStageBtn() {
+    const pieces = Object.values(state.placedPieces);
+    const allStage2 = pieces.length > 0 && pieces.every((p) => p.stage === 2);
+    el.btnToggleAllStage.textContent = allStage2 ? '一键全切 1阶' : '一键全切 2阶';
+  }
+
+  function fitBoardToViewport() {
+    const l = state.layout;
+    const availW = window.innerWidth - (l.leftCollapsed ? 32 : l.leftWidth + 36) - (l.rightCollapsed ? 32 : l.rightWidth + 36);
+    const availH = window.innerHeight - 54 - (l.topCollapsed ? 24 : 74) - (l.bottomCollapsed ? 24 : 110);
+    const boardW = state.cols * 98 + (state.cols - 1) * 6;
+    const boardH = state.rows * 84 + (state.rows - 1) * 6;
+    if (boardW > 0 && boardH > 0 && availW > 120 && availH > 120) {
+      const fit = Math.min(1, (availW * 0.94) / boardW, (availH * 0.94) / boardH);
+      state.boardZoom = Math.max(0.55, Math.min(1.05, Number(fit.toFixed(2))));
+      state.boardPanX = 0;
+      state.boardPanY = 0;
+      applyBoardTransform();
+    }
   }
 
   function applyBoardTransform() {
-    el.boardGrid.style.transform = `translate(${state.boardPanX}px, ${state.boardPanY}px) scale(${state.boardZoom})`;
+    el.boardTransformWrap.style.transform = `translate(${state.boardPanX}px, ${state.boardPanY}px) scale(${state.boardZoom})`;
+  }
+
+  // 渲染 SVG 联动连线与周围影响区（仅选中或悬停该干员时显示）
+  function renderLinkOverlay() {
+    el.boardGrid.querySelectorAll('.board-cell.zone-highlight').forEach((c) => c.classList.remove('zone-highlight'));
+    el.boardLinkOverlay.innerHTML = '';
+    if (state.mode !== 'deploy') return;
+
+    const focusKey = state.hoveredCellKey || state.selectedCellKey;
+    if (!focusKey || !state.placedPieces[focusKey]) return;
+
+    const { links, zoneCells } = getPieceSpatialInfo(focusKey);
+
+    zoneCells.forEach((zk) => {
+      const zEl = el.boardGrid.querySelector(`.board-cell[data-key="${zk}"]`);
+      if (zEl) zEl.classList.add('zone-highlight');
+    });
+
+    if (links.length === 0) return;
+
+    const cellW = 98, cellH = 84, gap = 6;
+    const centerOf = (k) => {
+      const [r, c] = k.split(',').map(Number);
+      return [c * (cellW + gap) + cellW / 2, r * (cellH + gap) + cellH / 2];
+    };
+
+    const ns = 'http://www.w3.org/2000/svg';
+    const defs = document.createElementNS(ns, 'defs');
+    defs.innerHTML = `
+      <marker id="arrowActive" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24" />
+      </marker>
+      <marker id="arrowIdle" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8" />
+      </marker>
+    `;
+    el.boardLinkOverlay.appendChild(defs);
+
+    links.forEach((lk) => {
+      const [x1, y1] = centerOf(lk.fromKey);
+      const [x2, y2] = centerOf(lk.toKey);
+      const line = document.createElementNS(ns, 'line');
+      line.setAttribute('x1', x1);
+      line.setAttribute('y1', y1);
+      line.setAttribute('x2', x2);
+      line.setAttribute('y2', y2);
+      line.setAttribute('stroke', lk.active ? '#fbbf24' : '#94a3b8');
+      line.setAttribute('stroke-width', lk.active ? '3.5' : '2');
+      if (!lk.active) line.setAttribute('stroke-dasharray', '5,4');
+      line.setAttribute('marker-end', lk.active ? 'url(#arrowActive)' : 'url(#arrowIdle)');
+      el.boardLinkOverlay.appendChild(line);
+    });
   }
 
   // 拖动经过格子时实时更新攻击范围预览（不重建 DOM，顺滑无闪烁）
@@ -1048,6 +1494,8 @@
       state.placedPieces[targetKey] = {
         pieceId: payload.pieceId,
         dir: 'right',
+        stage: 1,
+        triggerCount: null,
         weaponId: '',
         itemId: '',
         rangeId: getPieceRanges(payload.pieceId)[0]?.id || 'default'
@@ -1089,6 +1537,7 @@
       }
       state.selectedCellKey = targetKey;
       renderBoard();
+      renderSynergies();
       renderInspector();
     }
   }
@@ -1143,6 +1592,8 @@
       state.placedPieces[key] = {
         pieceId: state.selectedLibraryPieceId,
         dir: 'right',
+        stage: 1,
+        triggerCount: null,
         weaponId: '',
         itemId: '',
         rangeId: getPieceRanges(state.selectedLibraryPieceId)[0]?.id || 'default'
@@ -1179,7 +1630,7 @@
     }
   }
 
-  function createSynergyCard({ trait, tiers, count, activeTier, level }) {
+  function createSynergyCard({ trait, tiers, count, activeTier, level, stacks }) {
     const card = document.createElement('div');
     card.className = 'synergy-card' + (activeTier ? ' active-tier' : '');
     card.style.setProperty('--trait-color', trait.color);
@@ -1193,6 +1644,35 @@
     const iconHtml = trait.icon
       ? `<img src="${trait.icon}" alt="${trait.name}" />`
       : trait.short;
+
+    // 合并勾选时期的叠层
+    let stackHtml = '';
+    if (stacks) {
+      const pf = state.phaseFilter;
+      const mergedTotal =
+        (pf.obtain ? stacks.obtain : 0) +
+        (pf.prep_start ? stacks.prep_start : 0) +
+        (pf.battle ? stacks.battle : 0) +
+        (pf.prep_end ? stacks.prep_end : 0);
+
+      const parts = [];
+      if (stacks.obtain > 0) parts.push(`获+${stacks.obtain}`);
+      if (stacks.prep_start > 0) parts.push(`入+${stacks.prep_start}`);
+      if (stacks.battle > 0) parts.push(`战+${stacks.battle}`);
+      if (stacks.prep_end > 0) parts.push(`结+${stacks.prep_end}`);
+
+      if (mergedTotal > 0 || parts.length > 0) {
+        const phaseNames = { obtain: '获得时', prep_start: '入休整', battle: '战斗中', prep_end: '休整末' };
+        const tipLines = stacks.details.map((d) => `[${phaseNames[d.phase]}] ${d.source} +${d.amount}`);
+        card.title = tipLines.length > 0 ? `叠层明细：\n${tipLines.join('\n')}` : '';
+        stackHtml = `
+          <div class="synergy-stack-row">
+            <span class="synergy-stack-total">叠层 +${mergedTotal}</span>
+            <span class="synergy-stack-parts">${parts.join(' · ')}</span>
+          </div>
+        `;
+      }
+    }
 
     card.innerHTML = `
       <div class="synergy-top">
@@ -1209,6 +1689,7 @@
         <span>人数：<strong>${count}</strong></span>
         <div class="tier-steps">档位：${tiersHtml}</div>
       </div>
+      ${stackHtml}
     `;
 
     card.querySelector('.synergy-edit-btn').addEventListener('click', (e) => {
@@ -1259,11 +1740,13 @@
     if (!placed) {
       el.inspectorEmpty.classList.remove('hidden');
       el.inspectorBody.classList.add('hidden');
+      el.bottomInspector.classList.add('is-empty');
       return;
     }
 
     el.inspectorEmpty.classList.add('hidden');
     el.inspectorBody.classList.remove('hidden');
+    el.bottomInspector.classList.remove('is-empty');
 
     const def = getPieceDef(placed.pieceId);
     const [r, c] = key.split(',').map(Number);
@@ -1272,6 +1755,30 @@
 
     el.inspPieceName.textContent = def ? def.name : placed.pieceId;
     el.inspPiecePos.textContent = `(${r + 1}, ${c + 1})`;
+
+    const stage = placed.stage === 2 ? 2 : 1;
+    el.btnStage1.classList.toggle('active', stage === 1);
+    el.btnStage2.classList.toggle('active', stage === 2);
+
+    // 技能特质展示（直接只显示当前阶段数字）
+    if (def?.trait) {
+      el.inspTraitBox.classList.remove('hidden');
+      el.inspTraitLabel.textContent = def.trait.label || '特质';
+      el.inspTraitText.textContent = formatTraitText(def.trait.text, stage);
+    } else {
+      el.inspTraitBox.classList.add('hidden');
+    }
+
+    // 可调触发次数滑块
+    const tMeta = state.lastPieceTriggerMeta?.[key];
+    if (tMeta) {
+      el.triggerControlWrap.classList.remove('hidden');
+      el.inputTriggerRange.max = String(tMeta.maxTriggers);
+      el.inputTriggerRange.value = String(tMeta.usedTriggers);
+      el.triggerCountLabel.textContent = `${tMeta.usedTriggers} / ${tMeta.maxTriggers} 次 (上限${tMeta.finalCap}层)`;
+    } else {
+      el.triggerControlWrap.classList.add('hidden');
+    }
 
     el.inspTraits.innerHTML =
       evalRes.innate
@@ -1658,9 +2165,9 @@
 
     window.addEventListener('mousemove', (e) => {
       if (!activeDrag) return;
-      if (activeDrag.type === 'left') state.layout.leftWidth = Math.max(160, Math.min(680, activeDrag.startVal + (e.clientX - activeDrag.startX)));
-      else if (activeDrag.type === 'right') state.layout.rightWidth = Math.max(160, Math.min(640, activeDrag.startVal - (e.clientX - activeDrag.startX)));
-      else state.layout.bottomHeight = Math.max(84, Math.min(420, activeDrag.startVal - (e.clientY - activeDrag.startY)));
+      if (activeDrag.type === 'left') state.layout.leftWidth = Math.max(200, Math.min(680, activeDrag.startVal + (e.clientX - activeDrag.startX)));
+      else if (activeDrag.type === 'right') state.layout.rightWidth = Math.max(195, Math.min(640, activeDrag.startVal - (e.clientX - activeDrag.startX)));
+      else state.layout.bottomHeight = Math.max(100, Math.min(420, activeDrag.startVal - (e.clientY - activeDrag.startY)));
       applyLayout();
     });
 
@@ -1843,10 +2350,7 @@
     });
 
     el.btnResetView.addEventListener('click', () => {
-      state.boardZoom = 1;
-      state.boardPanX = 0;
-      state.boardPanY = 0;
-      applyBoardTransform();
+      fitBoardToViewport();
     });
 
     // 快捷切换下一张地图（按钮 + 快捷键 T）
@@ -1858,6 +2362,59 @@
       showToast(`已切换地图：${nextTpl.name}`);
     }
     el.btnNextMap.addEventListener('click', switchNextMap);
+
+    // 一键全切 1阶 / 2阶
+    el.btnToggleAllStage.addEventListener('click', () => {
+      const pieces = Object.values(state.placedPieces);
+      if (pieces.length === 0) {
+        showToast('场上暂无棋子');
+        return;
+      }
+      const allStage2 = pieces.every((p) => p.stage === 2);
+      const nextStage = allStage2 ? 1 : 2;
+      pieces.forEach((p) => {
+        p.stage = nextStage;
+        p.triggerCount = null; // 切换阶段后重置为默认吃满新上限
+      });
+      renderBoard();
+      renderSynergies();
+      renderInspector();
+      showToast(`已将场上全部棋子切换为 ${nextStage} 阶段`);
+    });
+
+    // 单个棋子 1阶 / 2阶 切换
+    function setSelectedPieceStage(stage) {
+      if (!state.selectedCellKey || !state.placedPieces[state.selectedCellKey]) return;
+      const p = state.placedPieces[state.selectedCellKey];
+      p.stage = stage;
+      p.triggerCount = null;
+      renderBoard();
+      renderSynergies();
+      renderInspector();
+    }
+    el.btnStage1.addEventListener('click', () => setSelectedPieceStage(1));
+    el.btnStage2.addEventListener('click', () => setSelectedPieceStage(2));
+
+    // 可调触发次数滑块
+    el.inputTriggerRange.addEventListener('input', () => {
+      if (!state.selectedCellKey || !state.placedPieces[state.selectedCellKey]) return;
+      const p = state.placedPieces[state.selectedCellKey];
+      p.triggerCount = Number(el.inputTriggerRange.value);
+      renderSynergies();
+      renderInspector();
+    });
+
+    // 四时期叠层勾选开关
+    const bindPhaseChk = (chk, key) => {
+      chk.addEventListener('change', () => {
+        state.phaseFilter[key] = chk.checked;
+        renderSynergies();
+      });
+    };
+    bindPhaseChk(el.chkPhaseObtain, 'obtain');
+    bindPhaseChk(el.chkPhasePrepStart, 'prep_start');
+    bindPhaseChk(el.chkPhaseBattle, 'battle');
+    bindPhaseChk(el.chkPhasePrepEnd, 'prep_end');
 
     // 原图参考悬浮小窗（开关 / 拖动 / 透明度 / 导入 / Ctrl+V粘贴）
     el.btnToggleRefMap.addEventListener('click', () => {
@@ -1955,6 +2512,7 @@
         if (!state.selectedCellKey || !state.placedPieces[state.selectedCellKey]) return;
         state.placedPieces[state.selectedCellKey].dir = btn.dataset.dir;
         renderBoard();
+        renderSynergies();
         renderInspector();
       });
     });
@@ -1977,6 +2535,7 @@
         const cur = state.placedPieces[state.selectedCellKey].dir;
         state.placedPieces[state.selectedCellKey].dir = order[(order.indexOf(cur) + 1) % 4];
         renderBoard();
+        renderSynergies();
         renderInspector();
       } else if (e.key === 'Delete' || e.key === 'Backspace') {
         delete state.placedPieces[state.selectedCellKey];
@@ -2278,6 +2837,8 @@
     const savedLayout = loadStorage(STORAGE_LAYOUT_KEY, null);
     if (savedLayout) {
       state.layout = { ...state.layout, ...savedLayout };
+      state.layout.leftWidth = Math.max(200, state.layout.leftWidth);
+      state.layout.rightWidth = Math.max(195, state.layout.rightWidth);
       if (savedLayout.maxPieces === 8 || savedLayout.maxPieces === 9) {
         state.maxPieces = savedLayout.maxPieces;
       }
@@ -2290,6 +2851,8 @@
     applyLayout();
     applyBoardTemplate(CFG.boardTemplates[0], true);
     setMode('deploy');
+    fitBoardToViewport();
+    window.addEventListener('resize', fitBoardToViewport);
   }
 
   init();

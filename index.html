@@ -59,6 +59,7 @@
               <span>自动展开底栏</span>
             </label>
             <button id="btnNextMap" class="btn btn-secondary btn-sm" title="切换下一张战场地图（快捷键 T）">切换地图 (T)</button>
+            <button id="btnToggleAllStage" class="btn btn-secondary btn-sm" title="将场上所有棋子一键切换为 1阶段 或 2阶段">一键全切 2阶</button>
             <button id="btnToggleRefMap" class="btn btn-secondary btn-sm" title="打开/关闭可拖动的战场原图参考小窗">🗺 原图参考</button>
             <button id="btnResetView" class="btn btn-ghost btn-sm" title="重置棋盘缩放与居中位置">重置视角</button>
             <button id="btnClearPieces" class="btn btn-ghost btn-sm">清空棋子</button>
@@ -68,7 +69,10 @@
         </div>
 
         <div id="boardViewport" class="board-viewport" title="滚轮缩放，按住空白处左键或任意处右键拖动平移棋盘">
-          <div id="boardGrid" class="board-grid" role="grid" aria-label="策略棋盘"></div>
+          <div id="boardTransformWrap" class="board-transform-wrap">
+            <div id="boardGrid" class="board-grid" role="grid" aria-label="策略棋盘"></div>
+            <svg id="boardLinkOverlay" class="board-link-overlay" aria-hidden="true"></svg>
+          </div>
         </div>
 
         <!-- 悬浮画中画：战场原图参考小窗 -->
@@ -269,6 +273,10 @@
                   <span id="inspPieceName" class="insp-name">干员</span>
                   <span id="inspPiecePos" class="insp-pos">(1, 1)</span>
                 </div>
+                <div class="cap-switch" title="切换该干员的 1阶段 / 2阶段">
+                  <button id="btnStage1" class="cap-btn active" data-stage="1">1阶</button>
+                  <button id="btnStage2" class="cap-btn" data-stage="2">2阶</button>
+                </div>
                 <button id="btnRemovePiece" class="btn btn-danger btn-sm">移除</button>
               </div>
               <div id="inspTraits" class="trait-tags"></div>
@@ -303,6 +311,15 @@
                 </div>
               </div>
               <div id="transferStatus" class="transfer-status"></div>
+              <div id="inspTraitBox" class="insp-trait-box hidden">
+                <span id="inspTraitLabel" class="insp-trait-label">特质</span>
+                <span id="inspTraitText" class="insp-trait-text"></span>
+              </div>
+              <div id="triggerControlWrap" class="trigger-control-wrap hidden">
+                <span class="hint-text">预计触发：</span>
+                <input id="inputTriggerRange" type="range" min="0" max="14" value="14" />
+                <span id="triggerCountLabel" class="trigger-count-label">14 / 14 次</span>
+              </div>
             </div>
           </div>
         </section>
@@ -318,6 +335,13 @@
           <div class="panel-title-row">
             <h2 class="panel-title">盟约状态</h2>
             <span class="hint-text">悬停高亮 · 同名计1次</span>
+          </div>
+          <!-- 四时期叠层统计合并开关 -->
+          <div class="phase-filter-bar" title="勾选需要合并计入总叠层的时期">
+            <label class="phase-chk"><input id="chkPhaseObtain" type="checkbox" /><span>获得时</span></label>
+            <label class="phase-chk"><input id="chkPhasePrepStart" type="checkbox" /><span>入休整</span></label>
+            <label class="phase-chk"><input id="chkPhaseBattle" type="checkbox" checked /><span>战斗中</span></label>
+            <label class="phase-chk"><input id="chkPhasePrepEnd" type="checkbox" /><span>休整末</span></label>
           </div>
           <div id="synergyActiveList" class="synergy-list"></div>
 
